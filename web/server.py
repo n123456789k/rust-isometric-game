@@ -64,8 +64,8 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     server_version = "rustbbo-web"
 
-    def log_message(self, fmt, *args):
-        sys.stderr.write("[web] %s\n" % (fmt % args))
+    def log_message(self, format, *args):
+        sys.stderr.write("[web] %s\n" % (format % args))
 
     def do_GET(self):
         split = urlsplit(self.path)
@@ -99,13 +99,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(502, "upstream failed")
 
         # The hotel returns absolute URLs pointing back at itself; the browser
-        # cannot fetch those, so send them back to this origin instead.
+        # cannot fetch those, so send them back to this origin instead — under
+        # whichever scheme the browser is actually using.
         if "text" in kind or "json" in kind or "xml" in kind:
             host = self.headers.get("Host", "")
+            origin = self.origin(host)
             if host:
                 text = body.decode("utf-8", "replace")
-                text = text.replace(f"https://{urlsplit(SITE).netloc}", f"https://{host}")
-                text = text.replace(f"http://{urlsplit(SITE).netloc}", f"https://{host}")
+                text = text.replace(f"https://{urlsplit(SITE).netloc}", origin)
+                text = text.replace(f"http://{urlsplit(SITE).netloc}", origin)
                 body = text.encode("utf-8")
 
         self.send_response(200)
@@ -145,6 +147,18 @@ class Handler(BaseHTTPRequestHandler):
             return
         finally:
             upstream.close()
+
+    def origin(self, host):
+        """The scheme the page is served under, as seen from inside the container.
+
+        The edge terminates TLS, so it has to be read from the forwarding header;
+        without it (a local run) a loopback host is plain HTTP and anything else
+        is assumed to be behind HTTPS.
+        """
+        scheme = self.headers.get("X-Forwarded-Proto")
+        if not scheme:
+            scheme = "http" if host.split(":")[0] in ("127.0.0.1", "localhost") else "https"
+        return f"{scheme}://{host}"
 
     def fail(self, code, message):
         body = message.encode()

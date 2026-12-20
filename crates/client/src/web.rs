@@ -110,13 +110,23 @@ struct Gpu {
 }
 
 async fn create_gpu(window: Arc<Window>) -> Gpu {
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+    // WebGL2 is the backend a browser is far more likely to have than WebGPU, and
+    // leaving WebGPU in the set makes the adapter lookup prefer it on Chrome.
+    descriptor.backends = wgpu::Backends::GL;
+    let instance = wgpu::Instance::new(descriptor);
     let surface = instance.create_surface(window.clone()).expect("create surface");
     let adapter = instance
         .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })
         .await
         .expect("gpu adapter");
-    let (device, queue) = adapter.request_device(&wgpu::DeviceDescriptor::default()).await.expect("gpu device");
+    // WebGL2 has no compute, so the default limits cannot be met; take the
+    // downlevel set and keep the adapter's texture resolution.
+    let limits = wgpu::Limits::downlevel_webgl2_defaults().using_resolution(adapter.limits());
+    let descriptor = wgpu::DeviceDescriptor { required_limits: limits, ..Default::default() };
+    let (device, queue) = adapter.request_device(&descriptor).await.expect("gpu device");
+    let info = adapter.get_info();
+    log::info!("gpu adapter: {} ({:?})", info.name, info.backend);
     let size = window.inner_size();
     let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
     let caps = surface.get_capabilities(&adapter);
@@ -134,6 +144,7 @@ struct WebApp {
     engine: Engine,
     gpu: Rc<RefCell<Option<Gpu>>>,
     window: Option<Arc<Window>>,
+    frames: u32,
     last: Instant,
     cursor: (f32, f32),
     pointer: PointerInput,
@@ -158,7 +169,12 @@ impl WebApp {
         let size = (gpu.config.width, gpu.config.height);
         self.engine.tick(&mut gpu.renderer, size, dt);
         self.engine.draw(&mut gpu.renderer, dt);
-        if !gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list) {
+        let changed = gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list);
+        self.frames += 1;
+        if self.frames <= 3 || self.frames % 600 == 0 {
+            log::info!("frame {}: {} quads, changed={}", self.frames, self.engine.list.quads.len(), changed);
+        }
+        if !changed {
             return;
         }
         let texture = match gpu.surface.get_current_texture() {
@@ -186,6 +202,13 @@ impl ApplicationHandler for WebApp {
             return;
         }
         let attributes = Window::default_attributes().with_title("Rustbbo").with_inner_size(PhysicalSize::new(1280, 800));
+        // winit builds the canvas for the window but leaves it out of the page
+        // unless it is asked to append it.
+        #[cfg(target_arch = "wasm32")]
+        let attributes = {
+            use winit::platform::web::WindowAttributesExtWebSys;
+            attributes.with_append(true)
+        };
         let window = Arc::new(event_loop.create_window(attributes).expect("create window"));
         self.engine.state.screen.zoom = 1;
         self.window = Some(window.clone());
@@ -306,6 +329,7 @@ pub fn run() {
         engine,
         gpu: Rc::new(RefCell::new(None)),
         window: None,
+        frames: 0,
         last: Instant::now(),
         cursor: (0.0, 0.0),
         pointer: PointerInput::default(),

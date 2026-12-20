@@ -10,3 +10,8 @@ glam = "0.34.3"
 log = "0.4.35"
 wgpu = "31.0.1"
 winit = "0.30"
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+# WebGPU is the only backend wgpu enables for wasm by default; WebGL has to be
+# asked for, and a browser without a WebGPU adapter has nothing else.
+wgpu = { version = "31.0.1", features = ["webgl"] }
