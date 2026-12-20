@@ -63,6 +63,7 @@ RUN apt-get update \
 
 COPY --from=builder /src/target/release/rustbbo /usr/local/bin/rustbbo
 COPY --from=builder /src/web /opt/web
+COPY content /opt/content
 
 COPY deploy/web-entrypoint.sh /opt/deploy/entrypoint.sh
 RUN chmod +x /opt/deploy/entrypoint.sh
@@ -70,7 +71,9 @@ RUN chmod +x /opt/deploy/entrypoint.sh
 ENV PORT=8080 \
     OC_DEMO_PORT=9001 \
     OC_CACHE=/data/cache \
-    WEB_ROOT=/opt/web
+    WEB_ROOT=/opt/web \
+    CONTENT_ROOT=/opt/content \
+    MIRROR_CACHE=/data/asset-mirror
 
 EXPOSE 8080
 

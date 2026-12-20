@@ -22,6 +22,37 @@ pub fn absolute(url: &str) -> String {
     if url.starts_with("//") { format!("https:{url}") } else { url.to_string() }
 }
 
+/// Where our own assets are served from, set once at startup on the web.
+///
+/// Every asset the client asks for is redirected here, so the page contacts one
+/// host and nothing else. The server behind it serves our own file when one
+/// exists at that path and mirrors the upstream one when it does not, which is
+/// what lets content be replaced a file at a time.
+static MIRROR: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+pub fn set_mirror(origin: &str) {
+    let _ = MIRROR.set(origin.trim_end_matches('/').to_string());
+}
+
+fn is_brand(host: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    host == "habbo.com" || host.ends_with(".habbo.com") || host.contains(".habbo.")
+}
+
+/// The path of a hotel asset URL, for serving it from our own origin instead.
+fn brand_path(url: &str) -> Option<&str> {
+    let rest = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://"))?;
+    let (host, path) = rest.split_once('/')?;
+    if is_brand(host.split(':').next().unwrap_or(host)) { Some(&rest[host.len()..]) } else { None }
+}
+
+fn mirrored(url: &str) -> String {
+    match (MIRROR.get(), brand_path(url)) {
+        (Some(origin), Some(path)) => format!("{origin}{path}"),
+        _ => url.to_string(),
+    }
+}
+
 type Mounts = AHashMap<String, (Arc<HabArchive>, usize)>;
 
 #[derive(Clone)]
@@ -67,7 +98,7 @@ impl Http {
     }
 
     fn fetch(&self, url: &str, cached: bool) -> Result<Bytes, FetchError> {
-        let url = absolute(url);
+        let url = mirrored(&absolute(url));
         if let Some(entry) = self.mounted(&url) {
             return entry;
         }

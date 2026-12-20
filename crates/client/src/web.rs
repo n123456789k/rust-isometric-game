@@ -373,6 +373,10 @@ impl ApplicationHandler for WebApp {
 #[wasm_bindgen]
 pub fn run() {
     log_init();
+    // Every asset the client asks for is redirected to this page's own origin: the
+    // server serves our file when one exists at that path and mirrors the upstream
+    // one when it does not, so the page never contacts the hotel itself.
+    assets::fetch::set_mirror(&page_origin());
     let settings = Settings {
         demo: true,
         ask_ticket: false,

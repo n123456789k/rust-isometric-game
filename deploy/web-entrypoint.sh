@@ -13,6 +13,8 @@ export DISPLAY="$XVFB_DISPLAY"
 export OC_DEMO_PORT="$DEMO_PORT"
 export OC_CACHE
 export WEB_ROOT="${WEB_ROOT:-/opt/web}"
+export CONTENT_ROOT="${CONTENT_ROOT:-/opt/content}"
+export MIRROR_CACHE="${MIRROR_CACHE:-/data/asset-mirror}"
 export LIBGL_ALWAYS_SOFTWARE=1
 export WGPU_BACKEND="${WGPU_BACKEND:-vulkan}"
 export WINIT_UNIX_BACKEND=x11
