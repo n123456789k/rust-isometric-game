@@ -40,9 +40,11 @@ around it is small by comparison.
 ## Formats our art has to be authored in
 
 - **Sprite libraries are `.hab` bundles**, a custom binary container (magic `HAB\0`,
-  then a zlib payload with a manifest). The `assets` crate reads them; **there is
-  no writer**, so today our own art cannot be packed into one. That writer is the
-  first thing the content pipeline needs.
+  then a deflated index followed by a deflated payload). The `assets` crate reads
+  them, and `assets::hab::pack` now writes them, so art authored outside the
+  project can be packed into the format the loader reads. The packing step is
+  `cargo run -p assets --example habpack -- <dir> <out.hab> [name]`, which reads
+  what it wrote back through the real parser before reporting success.
 - **Furniture sprite sheets** are fetched per class by name, built from
   `flash.dynamic.download.url` + a name template in `external_variables`. 44 floor
   items in the demo room produced 45 requests, so this scales with content: a room
@@ -53,6 +55,23 @@ around it is small by comparison.
 - **The client bundles** carry the UI: window skins, buttons, fonts. Without them
   the client does not boot, so they cannot be skipped — they are the first
   unavoidable art dependency.
+
+## We do not have to replace 18,647 sheets
+
+The counts above are the *hotel's* catalogue, not our workload. The client fetches
+furniture art per class **used in the room it is in** — 44 floor items produced 45
+requests — and it fetches a figure library only when an avatar wears something from
+it. Nothing pulls the catalogue down.
+
+So the content set is defined by the world we build, not by what exists upstream. A
+room with twenty pieces of our own furniture costs twenty of our own sprite sheets
+and zero requests to anyone else. That is the difference between "port a decade-old
+virtual world" and "ship our own small game on this engine", and it is the only
+version of this that is reachable.
+
+The consequence for the plan: the art queue is what *our* world contains, and it
+grows only when we add content. It is never "18,647 sheets" unless we decide to
+rebuild the hotel's catalogue, which we should not.
 
 ## Order it can be replaced in
 
@@ -93,6 +112,7 @@ Constraints it imposes on us:
 
 ## What is blocked
 
-The art itself. There is no engineering work that produces 18,647 sprite sheets;
-that is an art-production commitment. Everything above is the pipeline that has to
-exist first so that art, once authored, can be dropped in and loaded.
+The art for our own world — the room, the furniture and the characters it contains.
+Nothing generates that; it is an art-production commitment. What this document and
+the packing tool establish is the pipeline it drops into, so that art, once
+authored, can be packed and loaded without touching the client.

@@ -227,7 +227,7 @@ impl Library {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hab::build;
+    use crate::hab::pack;
 
     #[test]
     fn resolves_sources_flips_and_sheet_frames() {
@@ -237,7 +237,7 @@ mod tests {
           "visualizations":[{"size":64,"layerCount":1,"angle":45,"directions":{"0":{},"6":{}}}],
           "spritesheet":{"frames":{"chair_chair_64_a_0_0":{"frame":{"x":3,"y":4,"w":30,"h":50}},
                                    "chair_64_a_2_0":{"frame":{"x":0,"y":0,"w":10,"h":10}}},"meta":{"image":"chair.png"}}}"#;
-        let bytes = build("chair", &[("chair.json", "application/json", json), ("chair.png", "image/png", b"png")]);
+        let bytes = pack("chair", &[("chair.json", "application/json", json), ("chair.png", "image/png", b"png")]);
         let lib = Library::from_hab(Bytes::from(bytes)).unwrap();
         assert_eq!(&*lib.name, "chair");
         let a = lib.asset("chair_64_a_0_0").unwrap();
@@ -262,7 +262,7 @@ mod tests {
             ("cat.json", "application/json", json),
             ("cat.png", "image/png", b"png"),
         ];
-        let lib = Library::from_hab(Bytes::from(build("cat", &files))).unwrap();
+        let lib = Library::from_hab(Bytes::from(pack("cat", &files))).unwrap();
         assert!(lib.asset("cat_64_a_0_0").unwrap().uses_palette);
         assert!(!lib.asset("cat_64_sd_0_0").unwrap().uses_palette);
         let palette = lib.palette("0").unwrap();
@@ -274,7 +274,7 @@ mod tests {
         let json = br#"{"name":"hair","assets":{"h_std_hr_6_2_0":{"x":-7,"y":78}},
           "spritesheet":{"frames":{"hair_h_std_hr_6_2_0":{"frame":{"x":161,"y":778,"w":28,"h":24},"trimmed":true,
             "spriteSourceSize":{"x":12,"y":5,"w":28,"h":24},"sourceSize":{"w":49,"h":38}}},"meta":{"image":"hair.png"}}}"#;
-        let bytes = build("hair", &[("hair.json", "application/json", json), ("hair.png", "image/png", b"png")]);
+        let bytes = pack("hair", &[("hair.json", "application/json", json), ("hair.png", "image/png", b"png")]);
         let a = *Library::from_hab(Bytes::from(bytes)).unwrap().asset("h_std_hr_6_2_0").unwrap();
         assert_eq!((a.reg_x, a.reg_y, a.w, a.h), (-19, 73, 28, 24));
     }

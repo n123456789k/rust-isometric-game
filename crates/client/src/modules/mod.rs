@@ -10,7 +10,6 @@ pub mod client_motion;
 pub mod client_pages;
 pub mod client_stats;
 pub mod client_toolbar;
-pub mod client_update;
 pub mod game_achievements;
 pub mod game_area_hide;
 pub mod game_avatar;
@@ -47,7 +46,6 @@ pub fn register(modules: &mut Modules) {
         .register::<client_alert::Alerts>()
         .register::<client_disconnect::Disconnect>()
         .register::<client_exit::ExitConfirm>()
-        .register::<client_update::UpdateNotice>()
         .register::<client_demo::Demo>()
         .register::<client_hud::Hud>()
         .register::<client_stats::PerfOverlay>()

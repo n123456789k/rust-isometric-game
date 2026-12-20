@@ -109,16 +109,23 @@ impl HabArchive {
     }
 }
 
-#[cfg(test)]
-pub(crate) fn build(name: &str, files: &[(&str, &str, &[u8])]) -> Vec<u8> {
-    build_aliased(name, files, &[])
+/// Packs named files into the `.hab` container the client loads.
+///
+/// This is the other half of [`HabArchive::parse`]: content assembled outside the
+/// client — our own sprite libraries, font bundles and skins — is written into
+/// this format so the loader can read it exactly as it reads a shipped archive.
+/// Every entry is deflated; the index is deflated separately and precedes the
+/// payload.
+pub fn pack(name: &str, files: &[(&str, &str, &[u8])]) -> Vec<u8> {
+    pack_aliased(name, files, &[])
 }
 
-#[cfg(test)]
-pub(crate) fn build_aliased(name: &str, files: &[(&str, &str, &[u8])], aliases: &[(&str, &str, Option<&str>)]) -> Vec<u8> {
+/// As [`pack`], with aliases naming regions of other entries.
+pub fn pack_aliased(name: &str, files: &[(&str, &str, &[u8])], aliases: &[(&str, &str, Option<&str>)]) -> Vec<u8> {
     use flate2::Compression;
     use flate2::write::ZlibEncoder;
     use std::io::Write;
+
     let deflate = |data: &[u8]| {
         let mut e = ZlibEncoder::new(Vec::new(), Compression::default());
         e.write_all(data).unwrap();
@@ -155,7 +162,7 @@ mod tests {
 
     #[test]
     fn roundtrip() {
-        let bytes = build("lib", &[("lib.json", "application/json", b"{\"a\":1}"), ("lib.png", "image/png", &[1, 2, 3])]);
+        let bytes = pack("lib", &[("lib.json", "application/json", b"{\"a\":1}"), ("lib.png", "image/png", &[1, 2, 3])]);
         let hab = HabArchive::parse(Bytes::from(bytes.clone())).unwrap();
         assert_eq!(hab.name, "lib");
         assert_eq!(&hab.read(hab.entry("lib.png").unwrap()).unwrap()[..], &[1, 2, 3]);
@@ -166,7 +173,8 @@ mod tests {
     #[test]
     fn aliases_name_their_target() {
         let aliases = [("button_png", "skin_png", None), ("corner", "skin_png", Some("0,0,3,3"))];
-        let hab = HabArchive::parse(Bytes::from(build_aliased("lib", &[("skin_png", "image/png", &[1])], &aliases))).unwrap();
+        let bytes = pack_aliased("lib", &[("skin_png", "image/png", &[1])], &aliases);
+        let hab = HabArchive::parse(Bytes::from(bytes)).unwrap();
         assert_eq!((hab.aliases[0].name.as_str(), hab.aliases[0].target.as_str()), ("button_png", "skin_png"));
         assert_eq!((hab.aliases[0].is_rename(), hab.aliases[1].is_rename()), (true, false));
     }
