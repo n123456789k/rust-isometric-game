@@ -25,6 +25,7 @@ mod quests;
 mod rollers;
 mod room;
 mod room_settings;
+#[cfg(not(target_arch = "wasm32"))]
 mod server;
 mod special;
 mod stickies;
@@ -57,13 +58,18 @@ impl Module<Client> for Demo {
         if !ctx.state.settings.demo {
             return;
         }
-        match habbicons::serve_assets(ctx.state.assets.http.clone(), ctx.state.settings.client_assets.clone()) {
-            Ok(variables) => ctx.state.settings.variables.extend(variables),
-            Err(e) => log::error!("demo habbicons: {e}"),
-        }
-        match thumbnails::serve() {
-            Ok(variables) => ctx.state.settings.variables.extend(variables),
-            Err(e) => log::error!("demo thumbnails: {e}"),
+        // The demo's HTTP side is a local server; on the web the same assets come
+        // from the CDN directly.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            match habbicons::serve_assets(ctx.state.assets.http.clone(), ctx.state.settings.client_assets.clone()) {
+                Ok(variables) => ctx.state.settings.variables.extend(variables),
+                Err(e) => log::error!("demo habbicons: {e}"),
+            }
+            match thumbnails::serve() {
+                Ok(variables) => ctx.state.settings.variables.extend(variables),
+                Err(e) => log::error!("demo thumbnails: {e}"),
+            }
         }
     }
 
@@ -86,12 +92,22 @@ impl Module<Client> for Demo {
         let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
         let catalog = catalog::DemoCatalog::new(furnidata, &try_page);
+        // The demo hotel is a real WebSocket server, so on the web it runs beside
+        // the page instead of inside it and the client dials the same origin.
+        #[cfg(not(target_arch = "wasm32"))]
         match server::spawn(boot.protocol.clone(), room, catalog, trading, marketplace, landing) {
             Ok(url) => {
                 log::info!("demo hotel listening on {url}");
                 ctx.emit(Event::LocalServer { url });
             }
             Err(e) => log::error!("demo hotel: {e}"),
+        }
+        #[cfg(target_arch = "wasm32")]
+        {
+            let _ = (&room, &catalog, &trading, &marketplace, &landing);
+            let url = crate::web::websocket_url();
+            log::info!("demo hotel: {url}");
+            ctx.emit(Event::LocalServer { url });
         }
     }
 }

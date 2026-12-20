@@ -1,9 +1,4 @@
-use crossbeam_channel::{Receiver, Sender, unbounded};
-use futures_util::{SinkExt, StreamExt};
-use tokio::sync::mpsc;
-use tokio_tungstenite::tungstenite::Message;
-use tokio_tungstenite::tungstenite::client::ClientRequestBuilder;
-use tokio_tungstenite::tungstenite::http::Uri;
+use crossbeam_channel::{Receiver, unbounded};
 
 #[derive(Debug, Clone)]
 pub struct Endpoint {
@@ -20,12 +15,15 @@ pub enum NetEvent {
 }
 
 pub struct Transport {
-    outgoing: mpsc::UnboundedSender<Vec<u8>>,
     pub events: Receiver<NetEvent>,
+    #[cfg(not(target_arch = "wasm32"))]
+    outgoing: tokio::sync::mpsc::UnboundedSender<Vec<u8>>,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 impl Transport {
     pub fn connect(endpoint: Endpoint) -> Self {
+        use tokio::sync::mpsc;
         let (outgoing, out_rx) = mpsc::unbounded_channel::<Vec<u8>>();
         let (event_tx, events) = unbounded();
         std::thread::Builder::new()
@@ -39,7 +37,7 @@ impl Transport {
                 let _ = event_tx.send(NetEvent::Closed(reason));
             })
             .expect("spawn net thread");
-        Self { outgoing, events }
+        Self { events, outgoing }
     }
 
     pub fn send(&self, bytes: Vec<u8>) {
@@ -47,7 +45,17 @@ impl Transport {
     }
 }
 
-async fn run(endpoint: Endpoint, mut out: mpsc::UnboundedReceiver<Vec<u8>>, events: Sender<NetEvent>) -> Result<(), String> {
+#[cfg(not(target_arch = "wasm32"))]
+async fn run(
+    endpoint: Endpoint,
+    mut out: tokio::sync::mpsc::UnboundedReceiver<Vec<u8>>,
+    events: crossbeam_channel::Sender<NetEvent>,
+) -> Result<(), String> {
+    use futures_util::{SinkExt, StreamExt};
+    use tokio_tungstenite::tungstenite::Message;
+    use tokio_tungstenite::tungstenite::client::ClientRequestBuilder;
+    use tokio_tungstenite::tungstenite::http::Uri;
+
     let uri: Uri = endpoint.url.parse().map_err(|e| format!("bad url: {e}"))?;
     let mut request = ClientRequestBuilder::new(uri).with_sub_protocol(endpoint.subprotocol.clone());
     if let Some(origin) = &endpoint.origin {
@@ -89,12 +97,116 @@ async fn run(endpoint: Endpoint, mut out: mpsc::UnboundedReceiver<Vec<u8>>, even
     }
 }
 
-#[cfg(test)]
+#[cfg(target_arch = "wasm32")]
+mod web {
+    use std::cell::RefCell;
+    use std::collections::VecDeque;
+
+    use crossbeam_channel::{Sender, unbounded};
+    use wasm_bindgen::JsCast;
+    use wasm_bindgen::closure::Closure;
+    use web_sys::{BinaryType, MessageEvent, WebSocket};
+
+    use super::{Endpoint, NetEvent, Transport};
+
+    const OPEN: u16 = 1;
+
+    thread_local! {
+        static SOCKET: RefCell<Option<WebSocket>> = const { RefCell::new(None) };
+        static QUEUE: RefCell<VecDeque<Vec<u8>>> = const { RefCell::new(VecDeque::new()) };
+        // The browser keeps the listeners but not the closures they wrap, so the
+        // closures have to outlive the call that registers them.
+        static KEEP: RefCell<Vec<Closure<dyn FnMut(web_sys::Event)>>> = const { RefCell::new(Vec::new()) };
+    }
+
+    impl Transport {
+        pub fn connect(endpoint: Endpoint) -> Self {
+            let (event_tx, events) = unbounded();
+            let socket = WebSocket::new(&endpoint.url).expect("websocket url");
+            socket.set_binary_type(BinaryType::Arraybuffer);
+            register(&socket, event_tx, endpoint.subprotocol.clone());
+            SOCKET.with(|slot| *slot.borrow_mut() = Some(socket));
+            Self { events }
+        }
+
+        pub fn send(&self, bytes: Vec<u8>) {
+            SOCKET.with(|slot| {
+                let socket = slot.borrow();
+                let Some(socket) = socket.as_ref() else { return };
+                if socket.ready_state() == OPEN {
+                    let _ = socket.send_with_u8_array(&bytes);
+                } else {
+                    QUEUE.with(|queue| queue.borrow_mut().push_back(bytes));
+                }
+            });
+        }
+    }
+
+    fn register(socket: &WebSocket, events: Sender<NetEvent>, subprotocol: String) {
+        let open = {
+            let (events, socket) = (events.clone(), socket.clone());
+            Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+                if socket.protocol() != subprotocol {
+                    let _ = events.send(NetEvent::Closed("WebSocket subprotocol was not negotiated".into()));
+                    return;
+                }
+                let _ = events.send(NetEvent::Opened);
+                QUEUE.with(|queue| {
+                    let mut queue = queue.borrow_mut();
+                    while let Some(bytes) = queue.pop_front() {
+                        let _ = socket.send_with_u8_array(&bytes);
+                    }
+                });
+            })
+        };
+        let message = {
+            let events = events.clone();
+            Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+                let Ok(event) = event.dyn_into::<MessageEvent>() else { return };
+                let data = event.data();
+                if let Some(text) = data.as_string() {
+                    let _ = events.send(NetEvent::Data(text.into_bytes()));
+                } else if let Ok(buffer) = data.dyn_into::<js_sys::ArrayBuffer>() {
+                    let _ = events.send(NetEvent::Data(js_sys::Uint8Array::new(&buffer).to_vec()));
+                }
+            })
+        };
+        let close = {
+            let events = events.clone();
+            Closure::<dyn FnMut(web_sys::Event)>::new(move |event: web_sys::Event| {
+                let reason = event
+                    .dyn_into::<web_sys::CloseEvent>()
+                    .ok()
+                    .map(|event| format!("server closed: {}", event.reason()))
+                    .unwrap_or_else(|| "connection closed".into());
+                let _ = events.send(NetEvent::Closed(reason));
+            })
+        };
+        let error = Closure::<dyn FnMut(web_sys::Event)>::new(move |_| {
+            let _ = events.send(NetEvent::Closed("websocket error".into()));
+        });
+
+        socket.set_onopen(Some(open.as_ref().unchecked_ref()));
+        socket.set_onmessage(Some(message.as_ref().unchecked_ref()));
+        socket.set_onclose(Some(close.as_ref().unchecked_ref()));
+        socket.set_onerror(Some(error.as_ref().unchecked_ref()));
+
+        KEEP.with(|keep| {
+            let mut keep = keep.borrow_mut();
+            keep.clear();
+            keep.extend([open, message, close, error]);
+        });
+    }
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
 mod tests {
     use std::sync::mpsc::channel;
     use std::time::Duration;
 
+    use futures_util::{SinkExt, StreamExt};
     use tokio::net::TcpListener;
+    use tokio_tungstenite::tungstenite::Message;
     use tokio_tungstenite::tungstenite::handshake::server::{Request, Response};
     use tokio_tungstenite::tungstenite::protocol::CloseFrame;
     use tokio_tungstenite::tungstenite::protocol::frame::coding::CloseCode;
@@ -138,7 +250,7 @@ mod tests {
         let (port, server) = spawn_server(async |mut socket| {
             tokio::time::sleep(Duration::from_millis(300)).await;
             socket.send(Message::Binary(b"hello".as_slice().into())).await.unwrap();
-            match futures_util::StreamExt::next(&mut socket).await.unwrap().unwrap() {
+            match StreamExt::next(&mut socket).await.unwrap().unwrap() {
                 Message::Binary(data) => assert_eq!(&data[..], b"ping"),
                 other => panic!("unexpected client message: {other:?}"),
             }
@@ -168,7 +280,7 @@ mod tests {
     fn drop_closes_the_connection() {
         let (port, server) = spawn_server(async |mut socket| {
             loop {
-                match futures_util::StreamExt::next(&mut socket).await {
+                match StreamExt::next(&mut socket).await {
                     None | Some(Err(_)) | Some(Ok(Message::Close(_))) => return,
                     Some(Ok(_)) => {}
                 }

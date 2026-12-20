@@ -26,6 +26,7 @@ type Mounts = AHashMap<String, (Arc<HabArchive>, usize)>;
 
 #[derive(Clone)]
 pub struct Http {
+    #[cfg(not(target_arch = "wasm32"))]
     agent: ureq::Agent,
     disk: Option<Arc<DiskCache>>,
     mounts: Arc<RwLock<Mounts>>,
@@ -33,8 +34,15 @@ pub struct Http {
 
 impl Http {
     pub fn new(disk: Option<DiskCache>) -> Self {
-        let agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).user_agent(USER_AGENT).build().new_agent();
-        Self { agent, disk: disk.map(Arc::new), mounts: Arc::default() }
+        #[cfg(not(target_arch = "wasm32"))]
+        let agent =
+            ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(60))).user_agent(USER_AGENT).build().new_agent();
+        Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            agent,
+            disk: disk.map(Arc::new),
+            mounts: Arc::default(),
+        }
     }
 
     pub fn mount(&self, prefix: &str, archive: Arc<HabArchive>) {
@@ -71,8 +79,13 @@ impl Http {
             return Ok(Bytes::from(hit));
         }
         let error = |reason: String| FetchError { url: url.clone(), reason };
-        let mut response = self.agent.get(&url).call().map_err(|e| error(e.to_string()))?;
-        let body = response.body_mut().with_config().limit(MAX_BODY).read_to_vec().map_err(|e| error(e.to_string()))?;
+        #[cfg(not(target_arch = "wasm32"))]
+        let body = {
+            let mut response = self.agent.get(&url).call().map_err(|e| error(e.to_string()))?;
+            response.body_mut().with_config().limit(MAX_BODY).read_to_vec().map_err(|e| error(e.to_string()))?
+        };
+        #[cfg(target_arch = "wasm32")]
+        let body = blocking_get(&url).map_err(error)?.to_vec();
         if let Some(d) = disk {
             d.put(&url, &body);
         }
@@ -83,6 +96,29 @@ impl Http {
         let bytes = self.get(url)?;
         String::from_utf8(bytes.to_vec()).map_err(|_| FetchError { url: url.into(), reason: "not utf-8".into() })
     }
+}
+
+// The web has no blocking client to hand, and the whole asset path is written
+// around one returning immediately. A synchronous request keeps that shape.
+#[cfg(target_arch = "wasm32")]
+fn blocking_get(url: &str) -> Result<Bytes, String> {
+    use wasm_bindgen::JsCast;
+    use web_sys::{XmlHttpRequest, XmlHttpRequestResponseType};
+
+    let xhr = XmlHttpRequest::new().map_err(|_| "no XmlHttpRequest".to_string())?;
+    xhr.open_with_async("GET", url, false).map_err(|_| "open failed".to_string())?;
+    xhr.set_response_type(XmlHttpRequestResponseType::Arraybuffer);
+    xhr.send().map_err(|_| "send failed".to_string())?;
+    let status = xhr.status().map_err(|_| "status failed".to_string())?;
+    if !(200..300).contains(&status) {
+        return Err(format!("http {status}"));
+    }
+    let buffer = xhr
+        .response()
+        .map_err(|_| "no response".to_string())?
+        .dyn_into::<js_sys::ArrayBuffer>()
+        .map_err(|_| "response was not an ArrayBuffer".to_string())?;
+    Ok(Bytes::from(js_sys::Uint8Array::new(&buffer).to_vec()))
 }
 
 pub struct Done<T> {
@@ -99,12 +135,19 @@ struct Job<T> {
 }
 
 pub struct Fetcher<T> {
+    #[cfg(not(target_arch = "wasm32"))]
     jobs: Sender<Job<T>>,
+    #[cfg(target_arch = "wasm32")]
+    http: Http,
+    #[cfg(target_arch = "wasm32")]
+    queue: Vec<Job<T>>,
+    #[cfg(not(target_arch = "wasm32"))]
     done: Receiver<Done<T>>,
     inflight: AHashSet<String>,
 }
 
 impl<T: Send + 'static> Fetcher<T> {
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn new(http: Http, workers: usize) -> Self {
         let (jobs, job_rx) = unbounded::<Job<T>>();
         let (done_tx, done) = unbounded();
@@ -126,6 +169,15 @@ impl<T: Send + 'static> Fetcher<T> {
         Self { jobs, done, inflight: AHashSet::new() }
     }
 
+    // The web has no threads and no blocking client worth handing to a worker,
+    // so requests are queued and completed one per `poll`, which keeps the frame
+    // from stalling on a whole burst of downloads.
+    #[cfg(target_arch = "wasm32")]
+    pub fn new(http: Http, _workers: usize) -> Self {
+        Self { http, queue: Vec::new(), inflight: AHashSet::new() }
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn request(&mut self, key: &str, url: &str, decode: Decode<T>) -> bool {
         if !self.inflight.insert(key.to_string()) {
             return false;
@@ -133,13 +185,37 @@ impl<T: Send + 'static> Fetcher<T> {
         self.jobs.send(Job { key: key.to_string(), url: url.to_string(), decode }).is_ok()
     }
 
+    #[cfg(target_arch = "wasm32")]
+    pub fn request(&mut self, key: &str, url: &str, decode: Decode<T>) -> bool {
+        if !self.inflight.insert(key.to_string()) {
+            return false;
+        }
+        self.queue.push(Job { key: key.to_string(), url: url.to_string(), decode });
+        true
+    }
+
     pub fn is_pending(&self, key: &str) -> bool {
         self.inflight.contains(key)
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn poll(&mut self) -> Option<Done<T>> {
         let done = self.done.try_recv().ok()?;
         self.inflight.remove(&done.key);
         Some(done)
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn poll(&mut self) -> Option<Done<T>> {
+        if self.queue.is_empty() {
+            return None;
+        }
+        let job = self.queue.remove(0);
+        let result = self
+            .http
+            .get(&job.url)
+            .and_then(|bytes| (job.decode)(bytes).map_err(|reason| FetchError { url: job.url.clone(), reason }));
+        self.inflight.remove(&job.key);
+        Some(Done { key: job.key, result })
     }
 }

@@ -7,6 +7,8 @@ pub mod avatar_effects;
 pub mod badge_glow;
 pub mod badges;
 pub mod browser;
+#[cfg(target_arch = "wasm32")]
+pub mod web;
 pub mod builders_club;
 pub mod chat_bubble;
 pub mod chat_skins;

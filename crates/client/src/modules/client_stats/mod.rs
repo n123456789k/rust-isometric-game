@@ -2,6 +2,7 @@ use std::fmt::Write;
 
 use framework::{Manifest, Module, ModuleDef};
 use render::Quad;
+#[cfg(not(target_arch = "wasm32"))]
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System};
 
 use crate::host::{Client, Ctx, Frame, Phase, State, Stats};
@@ -23,7 +24,9 @@ struct Process {
 
 #[derive(Default)]
 pub struct PerfOverlay {
+    #[cfg(not(target_arch = "wasm32"))]
     system: Option<System>,
+    #[cfg(not(target_arch = "wasm32"))]
     pid: Option<Pid>,
     process: Process,
     clock: f32,
@@ -82,14 +85,23 @@ fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, process
 
 impl PerfOverlay {
     fn sample(&mut self) {
-        let system = self.system.get_or_insert_with(System::new);
-        if self.pid.is_none() {
-            self.pid = sysinfo::get_current_pid().ok();
-        }
-        let Some(pid) = self.pid else { return };
-        system.refresh_processes_specifics(ProcessesToUpdate::Some(&[pid]), false, ProcessRefreshKind::nothing().with_memory().with_cpu());
-        if let Some(p) = system.process(pid) {
-            self.process = Process { ram: p.memory(), cpu: p.cpu_usage() };
+        // A browser page has no process of its own to measure, so the overlay
+        // shows frame timings only there.
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let system = self.system.get_or_insert_with(System::new);
+            if self.pid.is_none() {
+                self.pid = sysinfo::get_current_pid().ok();
+            }
+            let Some(pid) = self.pid else { return };
+            system.refresh_processes_specifics(
+                ProcessesToUpdate::Some(&[pid]),
+                false,
+                ProcessRefreshKind::nothing().with_memory().with_cpu(),
+            );
+            if let Some(p) = system.process(pid) {
+                self.process = Process { ram: p.memory(), cpu: p.cpu_usage() };
+            }
         }
     }
 

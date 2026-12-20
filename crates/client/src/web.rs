@@ -1,0 +1,306 @@
+//! Browser-only entry point. The page owns the canvas and the event loop, so the
+//! window, the GPU device and the input mapping are wired up here instead of in
+//! the desktop `main.rs`.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use wasm_bindgen::prelude::*;
+use winit::application::ApplicationHandler;
+use winit::dpi::PhysicalSize;
+use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, EventLoop};
+use winit::keyboard::{Key, NamedKey};
+use winit::platform::web::EventLoopExtWebSys;
+use winit::window::{Window, WindowId};
+
+use render::Renderer;
+use ui::edit::{Key as EditKey, Modifiers as EditModifiers};
+
+use crate::engine::Engine;
+use crate::host::{Event, Settings};
+use crate::input::PointerInput;
+use crate::keybinds;
+use crate::modules;
+
+pub fn websocket_url() -> String {
+    let Some(window) = web_sys::window() else {
+        return "ws://127.0.0.1/websocket".into();
+    };
+    let location = window.location();
+    let secure = location.protocol().map(|protocol| protocol == "https:").unwrap_or(false);
+    let host = location.host().unwrap_or_else(|_| "127.0.0.1".into());
+    format!("{}://{}/websocket", if secure { "wss" } else { "ws" }, host)
+}
+
+pub fn log_init() {
+    console_error_panic_hook::set_once();
+    let _ = console_log::init_with_level(log::Level::Info);
+}
+
+const TICK: Duration = Duration::from_micros(16_667);
+
+fn named_edit_key(name: &str) -> Option<EditKey> {
+    Some(match name {
+        "left" => EditKey::Left,
+        "right" => EditKey::Right,
+        "up" => EditKey::Up,
+        "down" => EditKey::Down,
+        "home" => EditKey::Home,
+        "end" => EditKey::End,
+        "backspace" => EditKey::Backspace,
+        "delete" => EditKey::Delete,
+        "a" => EditKey::SelectAll,
+        "c" => EditKey::Copy,
+        "x" => EditKey::Cut,
+        _ => return None,
+    })
+}
+
+fn bound_key(key: &Key) -> Option<keybinds::Key> {
+    match key {
+        Key::Named(NamedKey::Escape) => Some(keybinds::Key::Escape),
+        Key::Named(NamedKey::Enter) => Some(keybinds::Key::Enter),
+        Key::Named(NamedKey::Tab) => Some(keybinds::Key::Tab),
+        Key::Named(NamedKey::F11) => Some(keybinds::Key::F11),
+        Key::Character(c) => {
+            let mut chars = c.chars();
+            chars.next().filter(|_| chars.next().is_none()).map(keybinds::Key::Char)
+        }
+        _ => None,
+    }
+}
+
+fn edit_key(key: &Key, shortcut: bool) -> Option<EditKey> {
+    match key {
+        Key::Named(NamedKey::ArrowLeft) => Some(EditKey::Left),
+        Key::Named(NamedKey::ArrowRight) => Some(EditKey::Right),
+        Key::Named(NamedKey::ArrowUp) => Some(EditKey::Up),
+        Key::Named(NamedKey::ArrowDown) => Some(EditKey::Down),
+        Key::Named(NamedKey::Home) => Some(EditKey::Home),
+        Key::Named(NamedKey::End) => Some(EditKey::End),
+        Key::Named(NamedKey::Backspace) => Some(EditKey::Backspace),
+        Key::Named(NamedKey::Delete) => Some(EditKey::Delete),
+        Key::Character(c) if shortcut => match c.to_ascii_lowercase().as_str() {
+            "a" => Some(EditKey::SelectAll),
+            "c" => Some(EditKey::Copy),
+            "x" => Some(EditKey::Cut),
+            _ => None,
+        },
+        _ => None,
+    }
+}
+
+struct Gpu {
+    surface: wgpu::Surface<'static>,
+    config: wgpu::SurfaceConfiguration,
+    renderer: Renderer,
+}
+
+async fn create_gpu(window: Arc<Window>) -> Gpu {
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
+    let surface = instance.create_surface(window.clone()).expect("create surface");
+    let adapter = instance
+        .request_adapter(&wgpu::RequestAdapterOptions { compatible_surface: Some(&surface), ..Default::default() })
+        .await
+        .expect("gpu adapter");
+    let (device, queue) = adapter.request_device(&wgpu::DeviceDescriptor::default()).await.expect("gpu device");
+    let size = window.inner_size();
+    let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
+    let caps = surface.get_capabilities(&adapter);
+    if let Some(f) = caps.formats.iter().copied().find(|f| f.remove_srgb_suffix() == *f) {
+        config.format = f;
+    }
+    config.present_mode = wgpu::PresentMode::AutoVsync;
+    surface.configure(&device, &config);
+    let mut renderer = Renderer::new(device, queue, config.format);
+    renderer.clear_color = wgpu::Color { r: 0.0, g: 0.0, b: 0.0, a: 1.0 };
+    Gpu { surface, config, renderer }
+}
+
+struct WebApp {
+    engine: Engine,
+    gpu: Rc<RefCell<Option<Gpu>>>,
+    window: Option<Arc<Window>>,
+    last: Instant,
+    cursor: (f32, f32),
+    pointer: PointerInput,
+    ctrl: bool,
+    shortcut: bool,
+    keybinds: keybinds::Keybinds,
+}
+
+impl WebApp {
+    fn tick(&mut self) -> f32 {
+        let now = Instant::now();
+        let dt = (now - self.last).as_secs_f32().min(0.25);
+        self.last = now;
+        dt
+    }
+
+    fn redraw(&mut self) {
+        let dt = self.tick();
+        let slot = self.gpu.clone();
+        let mut slot = slot.borrow_mut();
+        let Some(gpu) = slot.as_mut() else { return };
+        let size = (gpu.config.width, gpu.config.height);
+        self.engine.tick(&mut gpu.renderer, size, dt);
+        self.engine.draw(&mut gpu.renderer, dt);
+        if !gpu.renderer.prepare(size, self.engine.state.screen.zoom, &self.engine.list) {
+            return;
+        }
+        let texture = match gpu.surface.get_current_texture() {
+            wgpu::CurrentSurfaceTexture::Success(texture) | wgpu::CurrentSurfaceTexture::Suboptimal(texture) => texture,
+            wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost => {
+                let device = gpu.renderer.device.clone();
+                gpu.surface.configure(&device, &gpu.config);
+                gpu.renderer.invalidate();
+                return;
+            }
+            _ => {
+                gpu.renderer.invalidate();
+                return;
+            }
+        };
+        let view = texture.texture.create_view(&Default::default());
+        gpu.renderer.draw(&view);
+        gpu.renderer.queue.present(texture);
+    }
+}
+
+impl ApplicationHandler for WebApp {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        if self.window.is_some() {
+            return;
+        }
+        let attributes = Window::default_attributes().with_title("Rustbbo").with_inner_size(PhysicalSize::new(1280, 800));
+        let window = Arc::new(event_loop.create_window(attributes).expect("create window"));
+        self.engine.state.screen.zoom = 1;
+        self.window = Some(window.clone());
+        let gpu = self.gpu.clone();
+        wasm_bindgen_futures::spawn_local(async move {
+            let created = create_gpu(window.clone()).await;
+            *gpu.borrow_mut() = Some(created);
+            window.request_redraw();
+        });
+    }
+
+    fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        if let Some(window) = self.window.clone() {
+            window.request_redraw();
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::Resized(size) => {
+                let slot = self.gpu.clone();
+                let mut slot = slot.borrow_mut();
+                if let Some(gpu) = slot.as_mut() {
+                    gpu.config.width = size.width.max(1);
+                    gpu.config.height = size.height.max(1);
+                    let device = gpu.renderer.device.clone();
+                    gpu.surface.configure(&device, &gpu.config);
+                    gpu.renderer.invalidate();
+                }
+            }
+            WindowEvent::RedrawRequested => self.redraw(),
+            WindowEvent::MouseWheel { delta, .. } => {
+                let steps = match delta {
+                    winit::event::MouseScrollDelta::LineDelta(_, y) => y.signum() as i32,
+                    winit::event::MouseScrollDelta::PixelDelta(p) => p.y.signum() as i32,
+                };
+                if steps != 0 {
+                    self.engine.emit(Event::Wheel { steps, x: self.cursor.0, y: self.cursor.1 });
+                }
+            }
+            WindowEvent::ModifiersChanged(m) => {
+                let state = m.state();
+                self.ctrl = state.control_key();
+                self.shortcut = state.control_key() && !state.alt_key();
+                self.engine.state.modifiers =
+                    crate::host::Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
+                self.engine.state.ui.mouse = (p.0 as i32, p.1 as i32);
+                self.engine.emit(Event::Hover { x: p.0, y: p.1 });
+                if let Some((dx, dy)) = self.pointer.moved(p) {
+                    self.engine.emit(Event::Drag { dx, dy });
+                }
+                self.cursor = p;
+            }
+            WindowEvent::MouseInput { state, button, .. } => match (button, state) {
+                (MouseButton::Left, ElementState::Pressed) => {
+                    let (x, y) = self.cursor;
+                    self.engine.blur(x, y);
+                    self.engine.state.pointer_captured = false;
+                    let room = !self.engine.state.over_ui(x, y) && self.engine.state.modifiers.none();
+                    self.pointer.press(self.cursor, !room);
+                    self.engine.emit(Event::Press { x, y });
+                }
+                (MouseButton::Left, ElementState::Released) => {
+                    let (x, y) = self.cursor;
+                    if self.pointer.release() {
+                        self.engine.emit(Event::Click { x, y });
+                        if self.pointer.double_click((x, y), Instant::now()) {
+                            self.engine.emit(Event::DoubleClick { x, y });
+                        }
+                    }
+                    self.engine.emit(Event::Release { x, y });
+                }
+                _ => {}
+            },
+            WindowEvent::KeyboardInput { event: KeyEvent { logical_key, state: ElementState::Pressed, text, .. }, .. } => {
+                let mods = keybinds::Mods { ctrl: self.ctrl, shortcut: self.shortcut };
+                match bound_key(&logical_key).and_then(|key| self.keybinds.action(key, mods)) {
+                    Some(action) => self.engine.perform(action),
+                    None => match edit_key(&logical_key, self.shortcut) {
+                        Some(edit) => {
+                            let mods = EditModifiers { shift: self.engine.state.modifiers.shift, ctrl: self.ctrl };
+                            self.engine.state.edit(edit, mods);
+                        }
+                        None => {
+                            if let Some(t) = text.filter(|t| t.chars().all(|c| !c.is_control())) {
+                                self.engine.state.type_text(&t);
+                            }
+                        }
+                    },
+                }
+            }
+            _ => {}
+        }
+    }
+}
+
+/// Starts the client in the page. The bundled JavaScript calls this once the
+/// document is ready.
+#[wasm_bindgen]
+pub fn run() {
+    log_init();
+    let settings = Settings {
+        demo: true,
+        ask_ticket: false,
+        cache_dir: None,
+        client_assets: crate::content::DEFAULT_CLIENT_ASSETS.to_string(),
+        ..Default::default()
+    };
+    let mut engine = Engine::new(settings, modules::register);
+    engine.start();
+    let event_loop = EventLoop::new().expect("event loop");
+    let mut app = WebApp {
+        engine,
+        gpu: Rc::new(RefCell::new(None)),
+        window: None,
+        last: Instant::now(),
+        cursor: (0.0, 0.0),
+        pointer: PointerInput::default(),
+        ctrl: false,
+        shortcut: false,
+        keybinds: keybinds::Keybinds::default(),
+    };
+    event_loop.spawn_app(app);
+}

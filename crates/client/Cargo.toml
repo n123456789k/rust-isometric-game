@@ -6,12 +6,25 @@ edition = "2024"
 [[bin]]
 name = "rustbbo"
 path = "src/main.rs"
+required-features = ["native"]
+
+[[bin]]
+name = "layout_views"
+path = "src/bin/layout_views/main.rs"
+required-features = ["native"]
+
+[lib]
+name = "client"
+crate-type = ["rlib", "cdylib"]
+
+[features]
+default = ["native"]
+native = []
 
 [dependencies]
 ahash = "0.8.17"
 bytes = "1.12.2"
 crossbeam-channel = "0.5.17"
-env_logger = "0.11.13"
 glam = "0.34.3"
 log = "0.4.35"
 assets = { path = "../assets" }
@@ -21,21 +34,51 @@ proto = { path = "../proto" }
 render = { path = "../render" }
 room = { path = "../room" }
 sound = { path = "../sound" }
-png = "0.18.1"
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
-futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
-tokio = { version = "1.54.2", features = ["rt", "macros", "sync", "net", "time"] }
-tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
+png = "0.18.1"
 wgpu = "31.0.1"
 winit = "0.30"
 avatar = { path = "../avatar" }
 ui = { path = "../ui" }
 text = { path = "../text" }
 jiff = "1.1.1"
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+env_logger = "0.11.13"
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+tokio = { version = "1.54.2", features = ["rt", "macros", "sync", "net", "time"] }
+tokio-tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
+tungstenite = { version = "0.30.0", features = ["rustls-tls-webpki-roots"] }
 sysinfo = { version = "0.39.6", default-features = false, features = ["system"] }
 arboard = { version = "3.7.0", default-features = false }
 
-[build-dependencies]
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom = { version = "0.4", features = ["wasm_js"] }
+wasm-bindgen = "0.2.130"
+wasm-bindgen-futures = "0.4"
+js-sys = "0.3"
+console_error_panic_hook = "0.1"
+console_log = "1"
+web-sys = { version = "0.3", features = [
+    "Window",
+    "Document",
+    "Element",
+    "HtmlElement",
+    "HtmlCanvasElement",
+    "WebSocket",
+    "BinaryType",
+    "MessageEvent",
+    "CloseEvent",
+    "Event",
+    "EventTarget",
+    "Navigator",
+    "Location",
+    "Url",
+    "Performance",
+    "XmlHttpRequest",
+    "XmlHttpRequestResponseType",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.build-dependencies]
 winresource = "0.1.34"

@@ -1,0 +1,4 @@
+# getrandom has no OS entropy source on wasm32-unknown-unknown; it needs the
+# JavaScript backend selected explicitly or the build stops with a compile error.
+[target.wasm32-unknown-unknown]
+rustflags = ['--cfg', 'getrandom_backend="wasm_js"']
