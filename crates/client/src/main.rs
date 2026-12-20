@@ -345,7 +345,7 @@ fn snapshot(o: Options) {
                 engine.emit(Event::Selected(target));
             }
             if let Some(text) = o.say.clone() {
-                engine.emit(Event::Text(text));
+                engine.emit(Event::Text { line: text, shift: false });
             }
             if let Some(level) = o.room_level {
                 engine.emit(Event::Zoom { level });

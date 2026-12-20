@@ -5,6 +5,7 @@ pub enum Command {
     Sign(i32),
     Zoom(i32),
     Fullscreen,
+    Debug,
     WiredMenu(&'static str),
     PlayTest,
     FloorPlanEditor,
@@ -31,6 +32,7 @@ pub fn parse(text: &str, vip: bool) -> Option<Command> {
         ":sign" => arg.parse().ok().map(Command::Sign),
         ":zoom" => Some(Command::Zoom(arg.parse().unwrap_or(1))),
         ":fs" | ":fullscreen" => Some(Command::Fullscreen),
+        ":debug" => Some(Command::Debug),
         ":wf" | ":wired" => Some(Command::WiredMenu("wiredmenu/open")),
         ":var" | ":variables" => Some(Command::WiredMenu("wiredmenu/open/variable_overview")),
         ":inspect" | ":inspection" => Some(Command::WiredMenu("wiredmenu/open/inspection")),
@@ -55,6 +57,7 @@ mod tests {
         assert_eq!(parse(":zoom", false), Some(Command::Zoom(1)));
         assert_eq!(parse(":zoom 2", false), Some(Command::Zoom(2)));
         assert_eq!(parse(":fs", false), Some(Command::Fullscreen));
+        assert_eq!(parse(":DEBUG", false), Some(Command::Debug));
         assert_eq!(parse(":WIRED", false), Some(Command::WiredMenu("wiredmenu/open")));
         assert_eq!(parse(":var", false), Some(Command::WiredMenu("wiredmenu/open/variable_overview")));
         assert_eq!(parse(":playtest", false), Some(Command::PlayTest));

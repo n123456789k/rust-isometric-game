@@ -77,6 +77,31 @@ impl BotSkillListUpdate {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WornCollectible {
+    pub set_id: i32,
+    pub serial_number: i32,
+    pub series_size: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct WornCollectibles {
+    pub figure: String,
+    pub items: Vec<WornCollectible>,
+}
+
+impl WornCollectibles {
+    pub fn parse(r: &mut Reader) -> WireResult<Self> {
+        let figure = r.string()?;
+        let n = r.int()?.max(0) as usize;
+        let mut items = Vec::with_capacity(n.min(64));
+        for _ in 0..n {
+            items.push(WornCollectible { set_id: r.int()?, serial_number: r.int()?, series_size: r.int()? });
+        }
+        Ok(Self { figure, items })
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct RoomUnit {
     pub web_id: i32,
@@ -94,6 +119,8 @@ pub struct RoomUnit {
     pub group_name: String,
     pub achievement_score: i32,
     pub moderator: bool,
+    pub collectibles: WornCollectibles,
+    pub badges_rank: i32,
     pub pet: Option<RoomPet>,
     pub rentable: Option<RentableBot>,
 }
@@ -111,6 +138,7 @@ impl RoomUnit {
         let kind = r.int()?;
         let mut sex = String::new();
         let (mut group_id, mut group_name, mut achievement_score, mut moderator) = (0, String::new(), 0, false);
+        let (mut collectibles, mut badges_rank) = (WornCollectibles::default(), -1);
         let mut pet = None;
         let mut rentable = None;
         let kind = match kind {
@@ -122,7 +150,9 @@ impl RoomUnit {
                 r.str()?;
                 achievement_score = r.int()?;
                 moderator = r.bool()?;
-                r.int()?;
+                r.str()?;
+                collectibles = WornCollectibles::parse(r)?;
+                badges_rank = r.int()?;
                 r.int()?;
                 UnitKind::User
             }
@@ -161,6 +191,8 @@ impl RoomUnit {
             group_name,
             achievement_score,
             moderator,
+            collectibles,
+            badges_rank,
             pet,
             rentable,
         })

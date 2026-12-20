@@ -40,7 +40,7 @@ impl Module<Client> for ChatTyping {
                 ctx.state.input.clear();
                 ctx.state.input_selection = Default::default();
             }
-            Event::Text(text) if !text.is_empty() => {
+            Event::Text { line, .. } if !line.is_empty() => {
                 let out = self.status.chat_sent();
                 Self::send(ctx, out);
                 self.resync = true;

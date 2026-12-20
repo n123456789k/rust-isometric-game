@@ -281,6 +281,7 @@ impl Module<Client> for Hud {
         if ctx.state.settings.stats {
             Self::status(ctx.state, frame);
         }
+        ctx.state.hud.chat_extra = None;
         if ctx.state.boot.is_none() || ctx.state.room.is_none() {
             return;
         }
@@ -347,6 +348,7 @@ impl Module<Client> for Hud {
         crate::windows::WindowPainter::new(ui, &mut state.assets, &mut state.text, &mut frame.overlay)
             .with_bitmaps(&set_icon)
             .paint(&window.root, origin);
+        state.hud.chat_extra = window.rect_of(habbicons::BUTTON);
         let anchor = window.rect_of(STYLES_REGION);
         if let (Some(selector), Some(anchor)) = (self.selector.as_mut().filter(|s| s.open), anchor) {
             selector.place(anchor);

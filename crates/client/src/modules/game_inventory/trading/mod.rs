@@ -1,6 +1,6 @@
-mod frame;
+pub(super) mod frame;
 pub(super) mod model;
-mod offer;
+pub(super) mod offer;
 mod session;
 pub(super) mod view;
 
@@ -68,6 +68,26 @@ impl Trading {
 
     pub(super) fn clear_icons(&mut self) {
         self.icons.clear();
+    }
+
+    pub(super) fn add_slots(&mut self, slots: &[(String, (i32, bool, GuildData))]) {
+        self.slots.extend(slots.iter().cloned());
+    }
+
+    pub(super) fn show_parties(&mut self, own: &model::Party, other: &model::Party) {
+        self.slots = [(Side::Own, own), (Side::Other, other)]
+            .into_iter()
+            .flat_map(|(side, party)| {
+                party.groups.iter().enumerate().map(move |(i, g)| {
+                    let guild = g.items.first().map_or_else(GuildData::default, |item| GuildData::from_values(&item.data.values));
+                    (side.slot(i), (g.type_id, g.wall, guild))
+                })
+            })
+            .collect();
+        let slots = &self.slots;
+        self.icons.retain(|k, _| slots.iter().any(|(_, s)| s == k));
+        self.locked.clear();
+        self.locked.extend(own.groups.iter().flat_map(|g| g.items.iter().map(|i| i.ref_id)));
     }
 }
 
@@ -143,7 +163,7 @@ impl super::Inventory {
             return;
         }
         let Some(boot) = ctx.state.boot.as_ref() else { return };
-        let [full, minimized] = &boot.content.ui.inventory_trading;
+        let [full, minimized, _] = &boot.content.ui.inventory_trading;
         let mut full = full.root.clone();
         view::setup(&mut full);
         for name in ["info_border_highlighted", "info_text_highlighted"] {
@@ -220,6 +240,10 @@ impl super::Inventory {
     pub(super) fn trade_close_check(&mut self, ctx: &mut Ctx) {
         let hidden = self.trading.was_visible && !self.visible;
         self.trading.was_visible = self.visible;
+        if hidden && self.wired.model.running() {
+            self.wired.model.inventory_closing();
+            self.apply_wired_outputs(ctx);
+        }
         if hidden && self.trading.model.running() {
             if let Err(e) = self.trading.model.close() {
                 log::warn!("trading: {e:?}");
@@ -237,7 +261,7 @@ impl super::Inventory {
     }
 
     pub(super) fn sync_trading(&mut self, ctx: &mut Ctx) {
-        let running = self.trading.model.running();
+        let running = self.trading.model.running() || self.wired.model.running();
         let minimized = self.current() != super::view::Category::Furni;
         self.trading.model.minimized = minimized;
         let Some(view) = self.view.as_mut() else { return };

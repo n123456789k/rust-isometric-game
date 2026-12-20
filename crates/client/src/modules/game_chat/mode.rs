@@ -26,9 +26,9 @@ pub struct Modes<'a> {
 }
 
 impl Modes<'_> {
-    pub fn split(&self, line: &str) -> Outgoing {
+    pub fn split(&self, line: &str, shift: bool) -> Outgoing {
         let mut words: Vec<&str> = line.split(' ').collect();
-        let mut kind = Kind::Speak;
+        let mut kind = if shift { Kind::Shout } else { Kind::Speak };
         let mut keep = String::new();
         match words.first().copied() {
             Some(":dev") => {}
@@ -44,6 +44,7 @@ impl Modes<'_> {
             }
             Some(w) if w == self.speak => {
                 words.remove(0);
+                kind = Kind::Speak;
             }
             _ => {}
         }
@@ -62,8 +63,16 @@ mod tests {
     const MODES: Modes = Modes { whisper: ":tell", shout: ":shout", speak: ":speak" };
 
     #[test]
+    fn shift_shouts_unless_a_prefix_says_otherwise() {
+        assert_eq!(MODES.split("hello", true).kind, Kind::Shout);
+        assert_eq!(MODES.split(":speak hello", true).kind, Kind::Speak);
+        assert_eq!(MODES.split(":tell Pip hello", true).kind, Kind::Whisper("Pip".into()));
+        assert_eq!(MODES.split("hello", false).kind, Kind::Speak);
+    }
+
+    #[test]
     fn whisper_lines_target_the_second_word_and_keep_the_prefix() {
-        let out = MODES.split(":tell Pip hello there");
+        let out = MODES.split(":tell Pip hello there", false);
         assert_eq!(out.kind, Kind::Whisper("Pip".into()));
         assert_eq!(out.text, "hello there");
         assert_eq!(out.keep, ":tell Pip ");
@@ -71,10 +80,10 @@ mod tests {
 
     #[test]
     fn shout_and_speak_prefixes_are_removed() {
-        assert_eq!(MODES.split(":shout hey"), Outgoing { kind: Kind::Shout, text: "hey".into(), keep: String::new() });
-        assert_eq!(MODES.split(":speak hey").kind, Kind::Speak);
-        assert_eq!(MODES.split(":speak hey").text, "hey");
-        assert_eq!(MODES.split("plain words").text, "plain words");
+        assert_eq!(MODES.split(":shout hey", false), Outgoing { kind: Kind::Shout, text: "hey".into(), keep: String::new() });
+        assert_eq!(MODES.split(":speak hey", false).kind, Kind::Speak);
+        assert_eq!(MODES.split(":speak hey", false).text, "hey");
+        assert_eq!(MODES.split("plain words", false).text, "plain words");
     }
 
     #[test]

@@ -2,7 +2,7 @@ use proto::messages::{
     ENTITY_TYPE_USER, INSPECTION_TYPE_FURNI, INSPECTION_TYPE_USER, LOG_LIST_TYPE_ROOM, ChestItemType, PermanentVariables, TextConnector,
     VARIABLE_ACTION_CREATE, VARIABLE_ACTION_DELETE, VariableHolders, VariableOwner, VariableOwnersPage, VariableStorage, WiredErrorData,
     WiredLogEntry, WiredLogPage, WiredObjectInspection, WiredRoomSettings, WiredRoomStats, WiredTransactionDetails, WiredTransactionInfo,
-    WiredTransactionLogList, WiredVariable, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
+    WiredTransactionLogList, WiredVariable, TRADE_REQUIREMENT_COIN, TRADE_REQUIREMENT_FURNI, TRANSACTION_SUCCESS_REWARD, TradeRequirementNode, TradeRequirementRule, WiredTransactionSuccess, WiredVariablesDiffs, parse_variable_hashes, write_all_variable_holders, write_wired_error_logs,
 };
 use proto::wire::Reader;
 
@@ -10,6 +10,9 @@ use super::room::Sink;
 
 pub const HASH: i32 = 4242;
 const DEMO_FIGURE: &str = "hr-115-42.hd-195-19.ch-3030-82.lg-275-1408.sh-295-62";
+const REWARD_COMMAND: &str = ":reward";
+const REWARD_LATER_COMMAND: &str = ":reward_later";
+const REWARD_COINS: i32 = 15;
 const COMPOSERS: [&str; 16] = [
     "WiredGetRoomLogs",
     "WiredGetVariableOwnersPage",
@@ -114,6 +117,28 @@ impl DemoWiredMenu {
             .take(3)
             .map(|s| ChestItemType { is_wall_item: s.wall, type_id: s.kind.id, legacy_poster_id: String::new() })
             .collect();
+    }
+
+    pub fn command(&self, out: &mut impl Sink, text: &str) -> Result<bool, String> {
+        let open_by_default = match text.trim() {
+            REWARD_COMMAND => true,
+            REWARD_LATER_COMMAND => false,
+            _ => return Ok(false),
+        };
+        let mut nodes = vec![TradeRequirementNode { kind: TRADE_REQUIREMENT_COIN, amount: REWARD_COINS, item_type: None }];
+        nodes.extend(self.furni.iter().enumerate().map(|(i, item)| TradeRequirementNode {
+            kind: TRADE_REQUIREMENT_FURNI,
+            amount: i as i32 + 1,
+            item_type: Some(item.clone()),
+        }));
+        let success = WiredTransactionSuccess {
+            success_type: TRANSACTION_SUCCESS_REWARD,
+            reward_contents: Some(TradeRequirementRule { nodes }),
+            reward_text: Some(String::new()),
+            open_by_default,
+        };
+        out.send("WiredTransactionSuccess", |w| success.write(w))?;
+        Ok(true)
     }
 
     pub fn reply(&mut self, out: &mut impl Sink, name: &str, r: &mut Reader) -> Result<(), String> {

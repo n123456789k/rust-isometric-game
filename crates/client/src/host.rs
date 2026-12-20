@@ -55,7 +55,7 @@ pub enum Event {
     Wheel { steps: i32, x: f32, y: f32 },
     Zoom { level: i32 },
     Drag { dx: f32, dy: f32 },
-    Text(String),
+    Text { line: String, shift: bool },
     Submit { focus: Focus },
     FocusNext { owner: &'static str, field: &'static str, backward: bool },
     Cancel { focus: Focus },
@@ -171,6 +171,7 @@ pub enum ConfirmAction {
     GroupManageAlertClosed,
     BuildersClubPlacement,
     ClaimIncomeReward(i8),
+    DownloadTranslation(crate::translation::Pair),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -308,6 +309,7 @@ pub struct State {
     pub input: String,
     pub input_selection: Selection,
     pub stats: Stats,
+    pub debug: bool,
     pub hits: Vec<Hit>,
     pub selected: Option<Target>,
     pub ui: ui::window::Frame,
@@ -348,6 +350,7 @@ pub struct State {
     pub wired_variable_history: crate::wired_varpick::History,
     pub avatar_effects: crate::avatar_effects::AvatarEffects,
     pub builders_club: crate::builders_club::BuildersClub,
+    pub translation: crate::translation::Translation,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -577,6 +580,7 @@ pub struct HudLayout {
     pub room_tools_right: i32,
     pub icons: [Option<ui::skin::Rect>; ToolbarIcon::ALL.len()],
     pub bounce: Option<(ToolbarIcon, i32)>,
+    pub chat_extra: Option<ui::skin::Rect>,
 }
 
 #[derive(Debug, Clone)]

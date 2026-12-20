@@ -66,6 +66,7 @@ impl Engine {
             input: String::new(),
             input_selection: Default::default(),
             stats: Default::default(),
+            debug: false,
             hits: Vec::new(),
             selected: None,
             ui: Default::default(),
@@ -106,6 +107,7 @@ impl Engine {
             wired_variable_history: Default::default(),
             avatar_effects: Default::default(),
             builders_club: Default::default(),
+            translation: Default::default(),
         };
         let mut modules = Modules::new();
         register(&mut modules);
@@ -176,7 +178,8 @@ impl Engine {
                 None if self.state.chat_block.blocked() => {}
                 None => {
                     let line = std::mem::take(&mut self.state.input);
-                    self.emit(Event::Text(line));
+                    let shift = self.state.modifiers.shift;
+                    self.emit(Event::Text { line, shift });
                 }
             },
             Action::FocusNext => {

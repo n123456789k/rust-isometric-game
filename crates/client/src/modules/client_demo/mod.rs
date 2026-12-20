@@ -38,6 +38,7 @@ mod variable_fx;
 mod variable_leaderboard;
 mod wired;
 mod wired_menu;
+mod wired_trade;
 
 use framework::{Manifest, Module, ModuleDef};
 

@@ -54,7 +54,7 @@ pub struct DemoGroups {
 }
 
 pub(super) fn member(rank: MemberRank, user_id: i32, name: &str, figure: &str) -> GroupMember {
-    GroupMember { rank, user_id, name: name.into(), figure: figure.into(), member_since: "03-04-2021".into() }
+    GroupMember { rank, user_id, name: name.into(), figure: figure.into(), member_since: "03-04-2021".into(), invitation_id: 0 }
 }
 
 pub(super) fn details(id: i32, name: &str, kind: GroupType, badge: &str, room: (i32, &str), owner: &str) -> GroupDetails {
@@ -164,7 +164,7 @@ impl DemoGroup {
             is_owner,
             is_admin: is_owner || mine.is_some_and(|m| m.is_admin()),
             total_members: self.members.iter().filter(|m| m.is_member() && !m.is_blocked()).count() as i32,
-            pending_member_count: if is_owner { self.members.iter().filter(|m| !m.is_member()).count() as i32 } else { 0 },
+            pending_member_count: if is_owner { self.members.iter().filter(|m| m.rank == MemberRank::Pending).count() as i32 } else { 0 },
             ..self.details.clone()
         }
     }
@@ -176,7 +176,7 @@ impl DemoGroup {
             .iter()
             .filter(|m| match level {
                 LEVEL_ADMINS => m.is_owner() || m.is_admin(),
-                LEVEL_PENDING => !m.is_member(),
+                LEVEL_PENDING => m.rank == MemberRank::Pending,
                 LEVEL_BLOCKED => m.is_blocked(),
                 _ => m.is_member() && !m.is_blocked(),
             })

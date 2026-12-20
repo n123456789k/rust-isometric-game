@@ -14,6 +14,7 @@ mod layout;
 mod palette;
 mod pickers;
 mod requests;
+pub mod rewards;
 pub mod menu;
 mod session;
 pub mod sources;

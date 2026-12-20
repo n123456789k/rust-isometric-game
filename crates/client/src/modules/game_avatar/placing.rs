@@ -46,6 +46,8 @@ fn build(placing: &PlacingUnit) -> Unit {
         group_name: String::new(),
         achievement_score: 0,
         moderator: false,
+        collectibles: Default::default(),
+        badges_rank: -1,
         pet,
         rentable: None,
     };

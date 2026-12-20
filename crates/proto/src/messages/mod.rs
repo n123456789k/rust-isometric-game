@@ -362,7 +362,7 @@ mod tests {
         let b = body(|w| {
             w.int(2);
             w.int(42).str("Neo").str("hi").str("hd-180-1").int(0).int(3).int(4).str("0.0").int(2).int(1);
-            w.str("M").int(0).int(0).str("").str("").int(10).bool(false).int(-1).int(1);
+            w.str("M").int(0).int(0).str("").str("").int(10).bool(false).str("").str("").int(0).int(-1).int(0);
             w.int(7).str("Rex").str("").str("1 2 3").int(1).int(5).int(5).str("0.0").int(4).int(2);
             w.int(1).int(42).str("Neo").int(0);
             for _ in 0..6 {
@@ -375,11 +375,11 @@ mod tests {
     }
 
     #[test]
-    fn user_units_end_with_two_ints_after_the_moderator_flag() {
+    fn user_units_carry_worn_collectibles_and_badges_rank_after_the_moderator_flag() {
         let b = body(|w| {
             w.int(2);
             w.int(7).str("Ana").str("hello").str("hd-180-1").int(4).int(3).int(5).str("0.0").int(4).int(1);
-            w.str("f").int(0).int(0).str("").str("").int(100).bool(false).int(-1).int(1);
+            w.str("f").int(0).int(0).str("").str("").int(100).bool(false).str("").str("ha-1001-1").int(2).int(3).int(17).int(500).int(4).int(1).int(10).int(5).int(2);
             w.int(9).str("Robot").str("").str("hd-180-1").int(5).int(6).int(7).str("0.0").int(2).int(4);
             w.str("m").int(7).str("Ana").int(2).short(1).short(2);
         });
@@ -388,6 +388,10 @@ mod tests {
             units.iter().map(|u| (u.name.as_str(), u.kind)).collect::<Vec<_>>(),
             vec![("Ana", UnitKind::User), ("Robot", UnitKind::RentableBot)]
         );
+        let ana = &units[0];
+        assert_eq!(ana.collectibles.figure, "ha-1001-1");
+        assert_eq!(ana.collectibles.items.iter().map(|c| (c.set_id, c.serial_number, c.series_size)).collect::<Vec<_>>(), vec![(3, 17, 500), (4, 1, 10)]);
+        assert_eq!(ana.badges_rank, 5);
     }
 
     #[test]
@@ -395,7 +399,7 @@ mod tests {
         let b = body(|w| {
             w.int(1);
             w.int(42).str("Neo").str("hi").str("hd-180-1").int(0).int(3).int(4).str("0.0").int(2).int(1);
-            w.str("M").int(0).int(0).str("").str("").int(10).bool(false).int(-1).int(1);
+            w.str("M").int(0).int(0).str("").str("").int(10).bool(false).str("").str("").int(0).int(-1).int(0);
         });
         let u = &parse_units(&mut Reader::new(&b)).unwrap()[0];
         assert_eq!((u.web_id, u.name.as_str(), u.kind, u.direction), (42, "Neo", UnitKind::User, 90));

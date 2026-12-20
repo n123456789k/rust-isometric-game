@@ -32,6 +32,7 @@ use super::room::{DemoRoom, Sink};
 use super::room_settings::{self, DemoRoomSettings};
 use super::stickies::{self, DemoStickies};
 use super::trading::DemoTrading;
+use super::wired_trade::DemoWiredTrade;
 use super::variable_fx::DemoVariableFx;
 use super::wired_menu::DemoWiredMenu;
 
@@ -114,6 +115,7 @@ fn serve(
     let music = DemoMusic::default();
     let mut wired_menu = DemoWiredMenu::default();
     wired_menu.set_stock(&room.stock);
+    let mut wired_trade = DemoWiredTrade::default();
     let mut messenger = DemoMessenger::default();
     let mut room_settings = DemoRoomSettings::default();
     let mut clothing = DemoClothing::default();
@@ -176,6 +178,7 @@ fn serve(
                 name if DemoMessenger::handles(name) => messenger.handle(&mut out, name, &mut r)?,
                 name if DemoHabbicons::handles(name) => habbicons.handle(&mut out, name, &mut r)?,
                 name if DemoTrading::handles(name) => trading.handle(&mut out, &mut room, name, &mut r)?,
+                name if DemoWiredTrade::handles(name) => wired_trade.handle(&mut out, &mut room, name, &mut r)?,
                 name if DemoMarketplace::handles(name) => marketplace.handle(&mut out, &mut room, &mut catalog, name, &mut r)?,
                 name if stickies::HANDLED.contains(&name) => stickies.handle(&mut out, &mut room, name, &mut r)?,
                 name if room_settings::HANDLED.contains(&name) => room_settings.handle(&mut out, name, &mut r, FRIENDS)?,
@@ -363,7 +366,7 @@ fn serve(
                     out.send(event, |w| {
                         w.int(0).str(&text).int(0).int(0).int(0).int(0);
                     })?;
-                    if !notices::command(&mut out, &text)? {
+                    if !notices::command(&mut out, &text)? && !wired_menu.command(&mut out, &text)? && !wired_trade.command(&mut out, &room, &text)? {
                         room.reply(&text, &mut out)?;
                     }
                 }

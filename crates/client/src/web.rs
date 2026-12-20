@@ -2,12 +2,13 @@
 //! window, the GPU device and the input mapping are wired up here instead of in
 //! the desktop `main.rs`.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration};
 use web_time::{Instant};
 
+use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use winit::application::ApplicationHandler;
 use winit::dpi::PhysicalSize;
@@ -48,6 +49,42 @@ pub fn page_origin() -> String {
 pub fn log_init() {
     console_error_panic_hook::set_once();
     let _ = console_log::init_with_level(log::Level::Info);
+}
+
+thread_local! {
+    // Set by the page's resize event, read by the event loop on its next tick.
+    static RESIZED: Cell<bool> = const { Cell::new(false) };
+    static KEEP_RESIZE: RefCell<Option<Closure<dyn FnMut()>>> = const { RefCell::new(None) };
+}
+
+/// The page owns the viewport, so the window has to match it: the desktop build
+/// opens a fixed 1280x800 window, the browser one fills the tab.
+fn viewport() -> PhysicalSize<u32> {
+    let (mut width, mut height) = (1280.0, 800.0);
+    if let Some(window) = web_sys::window() {
+        if let Ok(value) = window.inner_width() {
+            if let Some(number) = value.as_f64() {
+                width = number;
+            }
+        }
+        if let Ok(value) = window.inner_height() {
+            if let Some(number) = value.as_f64() {
+                height = number;
+            }
+        }
+    }
+    PhysicalSize::new(width.max(320.0) as u32, height.max(240.0) as u32)
+}
+
+fn watch_resize() {
+    if KEEP_RESIZE.with(|slot| slot.borrow().is_some()) {
+        return;
+    }
+    let closure = Closure::<dyn FnMut()>::new(|| RESIZED.with(|flag| flag.set(true)));
+    if let Some(window) = web_sys::window() {
+        let _ = window.add_event_listener_with_callback("resize", closure.as_ref().unchecked_ref());
+    }
+    KEEP_RESIZE.with(|slot| *slot.borrow_mut() = Some(closure));
 }
 
 const TICK: Duration = Duration::from_micros(16_667);
@@ -201,7 +238,7 @@ impl ApplicationHandler for WebApp {
         if self.window.is_some() {
             return;
         }
-        let attributes = Window::default_attributes().with_title("Rustbbo").with_inner_size(PhysicalSize::new(1280, 800));
+        let attributes = Window::default_attributes().with_title("Rustbbo").with_inner_size(viewport());
         // winit builds the canvas for the window but leaves it out of the page
         // unless it is asked to append it.
         #[cfg(target_arch = "wasm32")]
@@ -210,6 +247,7 @@ impl ApplicationHandler for WebApp {
             attributes.with_append(true)
         };
         let window = Arc::new(event_loop.create_window(attributes).expect("create window"));
+        watch_resize();
         self.engine.state.screen.zoom = 1;
         self.window = Some(window.clone());
         let gpu = self.gpu.clone();
@@ -221,6 +259,23 @@ impl ApplicationHandler for WebApp {
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
+        // winit's web backend does not report browser resizes, so the canvas and
+        // the surface are matched to the viewport here.
+        if RESIZED.with(|flag| flag.replace(false)) {
+            let size = viewport();
+            if let Some(window) = self.window.clone() {
+                let _ = window.request_inner_size(size);
+            }
+            let slot = self.gpu.clone();
+            let mut slot = slot.borrow_mut();
+            if let Some(gpu) = slot.as_mut() {
+                gpu.config.width = size.width.max(1);
+                gpu.config.height = size.height.max(1);
+                let device = gpu.renderer.device.clone();
+                gpu.surface.configure(&device, &gpu.config);
+                gpu.renderer.invalidate();
+            }
+        }
         if let Some(window) = self.window.clone() {
             window.request_redraw();
         }

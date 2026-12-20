@@ -129,8 +129,12 @@ mod tests {
     use ui::window::Window;
 
     fn bubble(text: &str) -> Bubble {
+        sized(text, 66)
+    }
+
+    fn sized(text: &str, height: i32) -> Bubble {
         let view = ViewConfig { fade_in: 1000.0, display: 15000.0, fade_out: 1000.0, height: Some(70) };
-        let window = Window::new(Node { rect: Rect::new(0, 0, 190, 66), ..Node::default() });
+        let window = Window::new(Node { rect: Rect::new(0, 0, 190, height), ..Node::default() });
         Bubble::new(window, NotificationStyle::Info, text.into(), None, view, None)
     }
 
@@ -146,6 +150,16 @@ mod tests {
         assert!(stack.show(bubble("b"), &d));
         let tops: Vec<i32> = stack.items.iter().map(Bubble::vertical_position).collect();
         assert_eq!(tops, vec![74, 74 + 70 + SPACING]);
+    }
+
+    #[test]
+    fn a_bubble_grown_by_its_text_keeps_its_whole_height() {
+        let mut stack = Stack::default();
+        let d = desk(600);
+        assert!(stack.show(sized("long", 96), &d));
+        assert!(stack.show(bubble("b"), &d));
+        let tops: Vec<i32> = stack.items.iter().map(Bubble::vertical_position).collect();
+        assert_eq!(tops, vec![74, 74 + 96 + SPACING]);
     }
 
     #[test]

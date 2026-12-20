@@ -1,9 +1,9 @@
 <p align="center"><img src="docs/assets/banner.png" alt="Rustbbo"></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/port-47.2%25-blue" alt="Port progress 47.2%">
-  <img src="https://img.shields.io/badge/protocol-609%2F1289-blue" alt="Protocol 609 of 1289 messages">
-  <img src="https://img.shields.io/badge/interfaces-230%2F617-blue" alt="Interfaces 230 of 617 layouts">
+  <img src="https://img.shields.io/badge/port-47.8%25-blue" alt="Port progress 47.8%">
+  <img src="https://img.shields.io/badge/protocol-616%2F1289-blue" alt="Protocol 616 of 1289 messages">
+  <img src="https://img.shields.io/badge/interfaces-231%2F617-blue" alt="Interfaces 231 of 617 layouts">
   <img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license">
 </p>
 
@@ -74,8 +74,8 @@ they are written.
 
 | Port progress | Done | Total | % |
 |---|---|---|---|
-| protocol (incoming and outgoing messages handled) | 609 | 1289 | 47.2 |
-| interfaces (window layouts of the original client) | 230 | 617 | 37.3 |
+| protocol (incoming and outgoing messages handled) | 616 | 1289 | 47.8 |
+| interfaces (window layouts of the original client) | 231 | 617 | 37.4 |
 
 Recompute with `python tools/progress.py` and update this table and the badges above; details per bundle in
 `docs/migration/blueprint.md`.

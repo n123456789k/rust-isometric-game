@@ -148,6 +148,7 @@ pub enum MemberRank {
     Member,
     Pending,
     Blocked,
+    Invited,
     Other(i32),
 }
 
@@ -159,6 +160,7 @@ impl MemberRank {
             2 => Self::Member,
             3 => Self::Pending,
             4 => Self::Blocked,
+            5 => Self::Invited,
             other => Self::Other(other),
         }
     }
@@ -170,6 +172,7 @@ impl MemberRank {
             Self::Member => 2,
             Self::Pending => 3,
             Self::Blocked => 4,
+            Self::Invited => 5,
             Self::Other(other) => other,
         }
     }
@@ -182,21 +185,22 @@ pub struct GroupMember {
     pub name: String,
     pub figure: String,
     pub member_since: String,
+    pub invitation_id: i32,
 }
 
 impl GroupMember {
     pub fn parse(r: &mut Reader) -> WireResult<Self> {
-        Ok(Self {
-            rank: MemberRank::from_wire(r.int()?),
-            user_id: r.int()?,
-            name: r.string()?,
-            figure: r.string()?,
-            member_since: r.string()?,
-        })
+        let rank = MemberRank::from_wire(r.int()?);
+        let (user_id, name, figure, member_since) = (r.int()?, r.string()?, r.string()?, r.string()?);
+        let invitation_id = if rank == MemberRank::Invited { r.int()? } else { 0 };
+        Ok(Self { rank, user_id, name, figure, member_since, invitation_id })
     }
 
     pub fn write(&self, w: &mut Writer) {
         w.int(self.rank.to_wire()).int(self.user_id).str(&self.name).str(&self.figure).str(&self.member_since);
+        if self.rank == MemberRank::Invited {
+            w.int(self.invitation_id);
+        }
     }
 
     pub fn is_admin(&self) -> bool {
@@ -208,7 +212,7 @@ impl GroupMember {
     }
 
     pub fn is_member(&self) -> bool {
-        self.rank != MemberRank::Pending
+        matches!(self.rank, MemberRank::Owner | MemberRank::Admin | MemberRank::Member)
     }
 
     pub fn is_blocked(&self) -> bool {
@@ -444,14 +448,14 @@ mod tests {
     #[test]
     fn members_page_round_trip_and_paging() {
         let member =
-            |rank, id| GroupMember { rank, user_id: id, name: format!("user{id}"), figure: "hd-180-1".into(), member_since: "x".into() };
+            |rank, id| GroupMember { rank, user_id: id, name: format!("user{id}"), figure: "hd-180-1".into(), member_since: "x".into(), invitation_id: 0 };
         let page = GroupMembers {
             group_id: 4,
             group_name: "G".into(),
             base_room_id: 9,
             badge_code: "b0101".into(),
             total_entries: 30,
-            entries: vec![member(MemberRank::Owner, 1), member(MemberRank::Pending, 2)],
+            entries: vec![member(MemberRank::Owner, 1), member(MemberRank::Pending, 2), GroupMember { invitation_id: 77, ..member(MemberRank::Invited, 3) }],
             allowed_to_manage: true,
             page_size: 14,
             page_index: 0,
@@ -462,6 +466,7 @@ mod tests {
         assert_eq!(parsed, page);
         assert_eq!((parsed.total_pages(), parsed.limit_page(5), parsed.limit_page(-1)), (3, 2, 0));
         assert!(!parsed.user(2).unwrap().is_member());
+        assert!(!parsed.user(3).unwrap().is_member());
         parsed.update(member(MemberRank::Admin, 2));
         assert!(parsed.user(2).unwrap().is_admin());
         let update = GroupMemberUpdate { group_id: 4, member: member(MemberRank::Blocked, 3) };

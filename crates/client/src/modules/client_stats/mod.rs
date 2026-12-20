@@ -15,6 +15,7 @@ const TEXT_COLOR: u32 = 0xFFFFFF;
 const BACKDROP_ALPHA: u8 = 170;
 const MIB: f64 = 1024.0 * 1024.0;
 const PHASES_PER_LINE: usize = 4;
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
 struct Process {
@@ -36,7 +37,7 @@ pub struct PerfOverlay {
 
 impl ModuleDef<Client> for PerfOverlay {
     const MANIFEST: Manifest =
-        Manifest::new("client_stats").describe("Temporary performance overlay in the top left corner").autoload(10).layer(1000);
+        Manifest::new("client_stats").describe("Debug overlay with the client version and performance, toggled with :debug").autoload(10).layer(1000);
 }
 
 fn mib(bytes: u64) -> f64 {
@@ -44,30 +45,31 @@ fn mib(bytes: u64) -> f64 {
 }
 
 fn compose(lines: &mut Vec<String>, stats: &Stats, latency: Option<u32>, process: Process) {
-    lines.resize_with(8, String::new);
+    lines.resize_with(9, String::new);
     for line in lines.iter_mut() {
         line.clear();
     }
-    let _ = write!(lines[0], "FPS {:.0}", stats.fps);
-    let _ = write!(lines[1], "Frame {:.2} ms", stats.frame_ms);
+    let _ = write!(lines[0], "Version {VERSION}");
+    let _ = write!(lines[1], "FPS {:.0}", stats.fps);
+    let _ = write!(lines[2], "Frame {:.2} ms", stats.frame_ms);
     let _ = match latency {
-        Some(ms) => write!(lines[2], "Ping {ms} ms"),
-        None => write!(lines[2], "Ping -"),
+        Some(ms) => write!(lines[3], "Ping {ms} ms"),
+        None => write!(lines[3], "Ping -"),
     };
     let _ = match stats.gpu_ms {
-        Some(ms) => write!(lines[3], "GPU {ms:.2} ms ({:.0}%)", (ms / stats.frame_ms.max(0.001) * 100.0).min(100.0)),
-        None => write!(lines[3], "GPU -"),
+        Some(ms) => write!(lines[4], "GPU {ms:.2} ms ({:.0}%)", (ms / stats.frame_ms.max(0.001) * 100.0).min(100.0)),
+        None => write!(lines[4], "GPU -"),
     };
     let _ = match stats.gpu_memory {
-        Some(bytes) => write!(lines[4], "VRAM {:.1} MiB  atlas {:.1} MiB / {}", mib(bytes), mib(stats.atlas_bytes), stats.atlas_pages),
-        None => write!(lines[4], "Atlas {:.1} MiB / {} pages", mib(stats.atlas_bytes), stats.atlas_pages),
+        Some(bytes) => write!(lines[5], "VRAM {:.1} MiB  atlas {:.1} MiB / {}", mib(bytes), mib(stats.atlas_bytes), stats.atlas_pages),
+        None => write!(lines[5], "Atlas {:.1} MiB / {} pages", mib(stats.atlas_bytes), stats.atlas_pages),
     };
-    let _ = write!(lines[5], "RAM {:.1} MiB  CPU {:.0}%", mib(process.ram), process.cpu);
-    let _ = write!(lines[6], "Quads {}  draws {}", stats.quads, stats.draw_calls);
+    let _ = write!(lines[6], "RAM {:.1} MiB  CPU {:.0}%", mib(process.ram), process.cpu);
+    let _ = write!(lines[7], "Quads {}  draws {}", stats.quads, stats.draw_calls);
     if stats.adapter.is_empty() {
-        lines.truncate(7);
+        lines.truncate(8);
     } else {
-        lines[7].push_str(&stats.adapter);
+        lines[8].push_str(&stats.adapter);
     }
     for row in Phase::ALL.chunks(PHASES_PER_LINE) {
         let mut line = String::new();
@@ -112,6 +114,10 @@ impl PerfOverlay {
 
 impl Module<Client> for PerfOverlay {
     fn update(&mut self, ctx: &mut Ctx, dt: f32) {
+        if !ctx.state.debug {
+            self.clock = 0.0;
+            return;
+        }
         self.clock -= dt;
         if self.clock > 0.0 {
             return;
@@ -126,6 +132,9 @@ impl Module<Client> for PerfOverlay {
     }
 
     fn draw(&mut self, ctx: &mut Ctx, frame: &mut Frame) {
+        if !ctx.state.debug {
+            return;
+        }
         let state = &mut *ctx.state;
         let Some(css) = state.boot.as_ref().and_then(|b| b.content.ui.theme.text.get(ui::text::REGULAR)) else { return };
         if self.lines.is_empty() {
@@ -164,8 +173,9 @@ mod tests {
         let mut lines = Vec::new();
         compose(&mut lines, &stats, Some(42), Process { ram: 300 << 20, cpu: 12.0 });
         assert_eq!(
-            lines[..8],
+            lines[..9],
             [
+                concat!("Version ", env!("CARGO_PKG_VERSION")),
                 "FPS 60",
                 "Frame 16.00 ms",
                 "Ping 42 ms",
@@ -178,10 +188,10 @@ mod tests {
         );
         let capacity = lines[0].capacity();
         compose(&mut lines, &Stats::default(), None, Process::default());
-        assert_eq!(lines[2], "Ping -");
-        assert_eq!(lines[3], "GPU -");
-        assert_eq!(lines.len(), 9);
-        assert_eq!(lines[7], "net 0.0  assets 0.0  update 0.0  draw 0.0  ");
+        assert_eq!(lines[3], "Ping -");
+        assert_eq!(lines[4], "GPU -");
+        assert_eq!(lines.len(), 10);
+        assert_eq!(lines[8], "net 0.0  assets 0.0  update 0.0  draw 0.0  ");
         assert_eq!(lines[0].capacity(), capacity);
     }
 }

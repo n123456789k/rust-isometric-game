@@ -79,7 +79,8 @@ impl Bubble {
     }
 
     pub fn height(&self) -> i32 {
-        self.view.height.unwrap_or(self.window.root.rect.h)
+        let actual = self.window.root.rect.h;
+        self.view.height.map_or(actual, |configured| configured.max(actual))
     }
 
     pub fn set_vertical_target(&mut self, target: i32) {
@@ -184,6 +185,7 @@ pub fn icon_slot(root: &mut Node, asset: &str) {
         icon.kind = "static_bitmap".into();
         icon.vars.insert("asset_uri".into(), asset.into());
         icon.vars.insert("pivot_point".into(), "center".into());
+        icon.vars.insert("square_icon".into(), "true".into());
     }
 }
 

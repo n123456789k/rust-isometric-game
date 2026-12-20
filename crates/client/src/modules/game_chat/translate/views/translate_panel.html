@@ -1,0 +1,69 @@
+<ui-window id="translate_frame" theme="illumina" title="" draggable>
+  <ui-border>
+    <div id="power_row" class="row">
+      <input type="checkbox" id="power" class="skin-100"/>
+      <p id="power_label" class="il-heading-3">power</p>
+    </div>
+    <div id="incoming_section" class="section">
+      <div class="row">
+        <input type="checkbox" id="incoming"/>
+        <p id="incoming_label" class="il-regular">incoming</p>
+      </div>
+      <p id="read_label" class="il-small">read</p>
+      <select id="read_language"/>
+    </div>
+    <div id="outgoing_section" class="section">
+      <div class="row">
+        <input type="checkbox" id="outgoing"/>
+        <p id="outgoing_label" class="il-regular">outgoing</p>
+      </div>
+      <p id="send_label" class="il-small">send</p>
+      <select id="send_language"/>
+    </div>
+    <p id="status" class="il-small wrap">status</p>
+  </ui-border>
+</ui-window>
+
+<style>
+ui-window {
+  width: 240px;
+}
+
+ui-border {
+  padding: 10px 12px;
+  gap: 10px;
+}
+
+.row {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+}
+
+.section {
+  gap: 4px;
+}
+
+#power {
+  width: 38px;
+  height: 21px;
+}
+
+input[type=checkbox] {
+  width: 21px;
+  height: 21px;
+}
+
+select {
+  height: 24px;
+}
+
+p {
+  color: #000000;
+}
+
+#status {
+  height: 28px;
+  color: #555555;
+}
+</style>

@@ -102,7 +102,7 @@ impl View {
         let header = take(&mut root, HEADER_TEMPLATE);
         let row = take(&mut root, ROW_TEMPLATE);
         let choice = take(&mut root, CHOICE_TEMPLATE);
-        let window = Window::new(root).in_context(Context::Widgets);
+        let window = Window::new(root).in_context(Context::Room);
         Self { window, header, row, choice, extra, dropdown: false, hovered_choice: None, figures: Vec::new() }
     }
 

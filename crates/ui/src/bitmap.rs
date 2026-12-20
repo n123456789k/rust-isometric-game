@@ -64,6 +64,7 @@ pub struct BitmapFit {
     pub wrap: [bool; 2],
     pub fit_to_contents: bool,
     pub align: u32,
+    pub square: bool,
 }
 
 impl Default for BitmapFit {
@@ -76,6 +77,7 @@ impl Default for BitmapFit {
             wrap: [false; 2],
             fit_to_contents: false,
             align: 0,
+            square: false,
         }
     }
 }
@@ -111,11 +113,27 @@ impl BitmapFit {
             wrap: [flag("wrap_x", false), flag("wrap_y", false)],
             fit_to_contents: flag("fit_size_to_contents", false),
             align: node.params & (ALIGN_CENTER | ALIGN_MIDDLE),
+            square: flag("square_icon", false),
         }
+    }
+
+    fn squared(image: (f32, f32), area: Rect) -> Placement {
+        let ((iw, ih), (aw, ah)) = (image, (area.w as f32, area.h as f32));
+        let (x, y, w, h) = if iw < aw && ih < ah {
+            (((aw - iw) / 2.0).trunc(), ((ah - ih) / 2.0).trunc(), iw, ih)
+        } else {
+            let side = iw.max(ih);
+            let (sx, sy) = (aw / side, ah / side);
+            (((side - iw) / 2.0 * sx).trunc(), ((side - ih) / 2.0 * sy).trunc(), (iw * sx).round(), (ih * sy).round())
+        };
+        Placement { x: area.x as f32 + x, y: area.y as f32 + y, w, h, mirror: [false; 2], columns: 1, rows: 1, clip: area }
     }
 
     pub fn place(&self, image: (u32, u32), area: Rect) -> Option<Placement> {
         let (iw, ih) = (image.0 as f32, image.1 as f32);
+        if self.square {
+            return (iw > 0.0 && ih > 0.0).then(|| Self::squared((iw, ih), area));
+        }
         let area = if self.fit_to_contents { self.fitted(image, area) } else { area };
         let (aw, ah) = (area.w as f32, area.h as f32);
         let w = ((if self.stretch[0] { aw } else { iw }) * self.zoom[0]).abs();
@@ -169,6 +187,16 @@ impl BitmapFit {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn square_icons_keep_their_aspect_like_notification_icons() {
+        let fit = BitmapFit { square: true, ..BitmapFit::default() };
+        let area = Rect::new(8, 8, 50, 50);
+        let small = fit.place((30, 20), area).unwrap();
+        assert_eq!((small.x, small.y, small.w, small.h), (18.0, 23.0, 30.0, 20.0));
+        let wide = fit.place((100, 50), area).unwrap();
+        assert_eq!((wide.x, wide.y, wide.w, wide.h), (8.0, 20.0, 50.0, 25.0));
+    }
 
     fn fit(pivot: Pivot, stretch: bool) -> BitmapFit {
         BitmapFit { pivot, stretch: [stretch; 2], ..BitmapFit::default() }

@@ -98,6 +98,10 @@ impl Inventory {
         let Some(path) = view.window.hit(x, y) else { return false };
         let disabled = |name: &str| view.window.root.find(name).is_some_and(|n| n.state == State::Disabled);
         let (accept_disabled, offer_disabled) = (disabled("button_accept"), disabled(OFFER_BUTTON));
+        if self.wired_trade_click(&path) {
+            self.apply_wired_outputs(ctx);
+            return true;
+        }
         if path.iter().any(|p| p == SUB_CONTENT) {
             let Some(click) = view::classify(&path) else { return true };
             let model = &mut self.trading.model;
@@ -134,7 +138,7 @@ impl Inventory {
     }
 
     pub(in crate::modules::game_inventory) fn current_action(&mut self, ctx: &mut Ctx) {
-        if self.trading.sub_view {
+        if self.trading.sub_view || self.wired.sub_view {
             self.offer_selected(ctx, 1, false);
         } else {
             self.place(ctx);
@@ -142,7 +146,7 @@ impl Inventory {
     }
 
     pub(in crate::modules::game_inventory) fn trade_dragging_blocked(&self) -> bool {
-        self.trading.sub_view
+        self.trading.sub_view || self.wired.sub_view
     }
 
     pub(in crate::modules::game_inventory) fn unlocked_count(&self, index: usize) -> i32 {
@@ -169,6 +173,14 @@ impl Inventory {
             groupable: first.groupable,
             data: &first.data,
         };
+        if self.wired.model.running() {
+            if field {
+                self.trading.count = ids.len().to_string();
+            }
+            self.wired.model.add_items(ids);
+            self.apply_wired_outputs(ctx);
+            return;
+        }
         let offered = self.trading.model.running() && self.trading.model.offer(&ids, &kind);
         if field {
             self.trading.count = if offered { ids.len().to_string() } else { "1".into() };
@@ -177,10 +189,11 @@ impl Inventory {
     }
 
     pub(in crate::modules::game_inventory) fn sync_trade_buttons(&mut self, ctx: &Ctx) {
-        let trading = self.trading.sub_view;
+        let trading = self.trading.sub_view || self.wired.sub_view;
         let selection = self.loaded && self.groups.get(self.selected).is_some();
         let tradeable = self.tradeable_count();
-        let can_offer = selection && trading && self.trading.model.own.can_trade && tradeable > 0;
+        let own_can_trade = self.wired.model.running() || self.trading.model.own.can_trade;
+        let can_offer = selection && trading && own_can_trade && tradeable > 0;
         let focused = ctx.state.focus.as_ref().filter(|f| f.is(NAME, COUNT_FIELD)).map(|f| f.text.as_str());
         if focused.is_none() {
             let shown = parse_count(&self.trading.count).min(tradeable.max(1));

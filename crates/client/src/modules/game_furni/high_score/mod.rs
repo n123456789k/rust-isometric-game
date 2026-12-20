@@ -26,7 +26,7 @@ pub struct HighScoreDisplay {
 
 impl ModuleDef<Client> for HighScoreDisplay {
     const MANIFEST: Manifest =
-        Manifest::new(NAME).views(views::VIEWS).describe("High score table over high score furni").deps(&["game_furni"]).layer(86);
+        Manifest::new(NAME).views(views::VIEWS).describe("High score table over high score furni").deps(&["game_furni"]).layer(85);
 }
 
 impl HighScoreDisplay {
@@ -39,7 +39,8 @@ impl HighScoreDisplay {
         };
         let state = &mut *ctx.state;
         let texts = &boot.gamedata.texts;
-        self.open = state.views.window(VIEW, &boot.content.ui, texts, &mut state.text, &[]).map(|mut window| {
+        self.open = state.views.window(VIEW, &boot.content.ui, texts, &mut state.text, &[]).map(|window| {
+            let mut window = window.in_context(ui::window::Context::Room);
             display::fill(&mut window, &table, |key| texts.get(key).unwrap_or_default());
             Open { id, window }
         });

@@ -163,10 +163,7 @@ impl Notifications {
         let ui = &ctx.state.ui;
         let Some(bubble) = self.stack.items.iter_mut().find(|b| b.window.accepts(ui, x, y)) else { return };
         let Some(link) = bubble.clicked() else { return };
-        match link_event(&link) {
-            Some(event) => ctx.emit(event),
-            None => log::info!("notification link {link} is not ported yet"),
-        }
+        ctx.emit(link_event(&link).unwrap_or(Event::ClientLink(link)));
     }
 }
 

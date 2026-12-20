@@ -109,6 +109,18 @@ impl Entity {
         }
     }
 
+    fn resize(&mut self, width: f64, overlap: [f64; 4]) {
+        self.overlap = overlap;
+        self.visual.w = width - (overlap[0] + overlap[2]);
+        if let (Collider::Wide, Some(c)) = (self.collider, self.collision.as_mut()) {
+            c.w = self.visual.w + 2.0 * COLLISION_RECT_EXTRA_WIDTH;
+        }
+        if let Collider::Limited { offset } = &mut self.collider {
+            *offset = -((WIDERECT_WIDTH - self.visual.w) / 2.0);
+        }
+        self.place_collision();
+    }
+
     fn place_collision(&mut self) {
         let x = match self.collider {
             Collider::Visual => return,
@@ -244,6 +256,13 @@ pub struct Slot<P> {
     pub motion: Motion,
     pub scrolled_user_x: f64,
     pub payload: Option<P>,
+}
+
+impl<P> Slot<P> {
+    pub fn resize(&mut self, width: f64, overlap: [f64; 4]) {
+        self.entity.resize(width, overlap);
+        self.motion.width = width;
+    }
 }
 
 pub struct Stage<P> {

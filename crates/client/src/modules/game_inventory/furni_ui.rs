@@ -76,8 +76,17 @@ impl Inventory {
             self.filter.sort = self.menu_index(Menu::FurniSort);
         }
         self.filter.text = self.furni_text.clone();
-        let passed: Vec<usize> =
-            self.furni_items(&boot.gamedata).enumerate().filter(|(_, item)| self.filter.passes(item)).map(|(i, _)| i).collect();
+        let wired = self.wired.filters();
+        let offerable = |item: &Item| {
+            let tradeable = item.group.items.iter().filter(|i| i.tradeable && !self.is_locked(i.ref_id)).count();
+            !wired || self.wired.can_offer(item.group, item.kind.map_or("", |k| &*k.classname), tradeable)
+        };
+        let passed: Vec<usize> = self
+            .furni_items(&boot.gamedata)
+            .enumerate()
+            .filter(|(_, item)| self.filter.passes(item) && offerable(item))
+            .map(|(i, _)| i)
+            .collect();
         let mut shown = passed;
         if self.filter.sorted() {
             shown.sort_by(|&a, &b| self.filter.compare(&self.groups[a], &self.groups[b]));

@@ -124,6 +124,7 @@ impl Inventory {
             && item.sellable
             && !ctx.state.me.as_ref().is_some_and(|m| m.account_safety_locked)
             && !self.trading.sub_view
+            && !self.wired.sub_view
             && !external
     }
 

@@ -1,0 +1,715 @@
+<div theme="classic" class="absolute container1" params="use_parent_graphic_context">
+  <ui-border id="trade_container" class="skin-102 border" params="input_event_processor use_parent_graphic_context">
+    <span id="info_text" class="skin-3 text" tags="HELP_TEXT" params="use_parent_graphic_context 0x4000" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Some info here</span>
+    <div id="offers_0" class="skin-3" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal id="text_list_0" params="resize_to_accommodate_children on_resize_align_center input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+        <span name="plain_text" class="skin-3 text1" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.offering}</span>
+      </ui-itemlist-horizontal>
+      <div id="item_grid_border_0" class="skin-102 border" tags="OWN_USER_BORDER" params="use_parent_graphic_context">
+        <ui-itemgrid-vertical id="item_grid_0" tags="OWN_USER_GRID" params="input_event_processor use_parent_graphic_context" scale_to_fit_items="true" spacing="4">
+          <ui-border class="skin-102 border-2 border1" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border2" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border3" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border4" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border5" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border6" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border7" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border8" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border9" tags="OWN_USER_ITEM" params="use_parent_graphic_context"/>
+        </ui-itemgrid-vertical>
+      </div>
+      <span id="info_text_0" class="skin-100 wrap" tags="OTHER_USER_MESSAGE" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${inventory.trading.warning.own_account_disabled}</span>
+      <span id="content_text_1_a" class="skin-3 text" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+      <span id="content_text_1_b" class="skin-3 text" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </div>
+    <img id="lock_0" src="inventory_trading_trading_unlocked_icon" tags="OWN_USER_LOCK" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <div id="offers_1" class="skin-3" params="use_parent_graphic_context">
+      <ui-itemlist-horizontal id="text_list_1" params="resize_to_accommodate_children on_resize_align_center input_event_processor use_parent_graphic_context relative_horizontal_scale_strech">
+        <span name="plain_text" class="skin-3 text2" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.receiving}</span>
+      </ui-itemlist-horizontal>
+      <div id="item_grid_border_1" class="skin-100 border" tags="OTHER_USER_BORDER" params="use_parent_graphic_context">
+        <ui-itemgrid-vertical id="item_grid_1" tags="OTHER_USER_GRID" params="input_event_processor use_parent_graphic_context" scale_to_fit_items="true" spacing="4">
+          <ui-border class="skin-102 border-2 border10" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border11" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border12" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border13" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border14" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border15" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border16" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border17" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+          <ui-border class="skin-102 border-2 border18" tags="OTHER_USER_ITEM" params="use_parent_graphic_context"/>
+        </ui-itemgrid-vertical>
+      </div>
+      <span id="info_text_1" class="skin-3 wrap" tags="OTHER_USER_MESSAGE" params="use_parent_graphic_context" hidden leading="0" mouse_wheel_enabled="false" multiline="true" spacing="0">${inventory.trading.warning.others_account_disabled}</span>
+      <span id="content_text_2_a" class="skin-3 text" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+      <span id="content_text_2_b" class="skin-3 text" params="use_parent_graphic_context 0x4000" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0"/>
+    </div>
+    <div id="offers_1_payment_placeholder" class="skin-3" params="use_parent_graphic_context" hidden>
+      <img id="payment_layout_image" src="wired_chests_images_generic_payments" class="skin-3" params="on_resize_align_center on_resize_align_middle use_parent_graphic_context" fit_size_to_contents="true" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    </div>
+    <img id="trade_type_splitter" src="inventory_trading_trading_split_icon" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+    <ui-widget class="skin-100 widget1" params="use_parent_graphic_context" hidden separator:vertical="true" widget_type="separator"/>
+    <ui-region id="requirements_button" class="skin-3" params="input_event_processor use_parent_graphic_context">
+      <img src="icons_info_grey" class="skin-3 static-bitmap1" params="use_parent_graphic_context" fit_size_to_contents="true" stretched_x="false" stretched_y="false"/>
+    </ui-region>
+    <ui-bubble id="trade_requirements_bubble" class="skin-7 fill" direction="left" margin_bottom="8" margin_left="8" margin_right="8" margin_top="8">
+      <ui-border id="highlight_border" class="skin-2" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech"/>
+      <ui-itemlist-vertical id="bubble_contents" class="skin-3" params="use_parent_graphic_context reflect_horizontal_resize_to_parent reflect_vertical_resize_to_parent" inverse_resize_on_item_update="true" resize_on_item_update="true" spacing="6">
+        <span id="bubble_title" class="skin-3 text-2" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.requirements.trade}</span>
+        <div id="bubble_title_spacing" class="skin-3" params="use_parent_graphic_context"/>
+        <ui-itemlist-horizontal id="offerings" class="skin-3" params="relative_horizontal_scale_center on_resize_align_center use_parent_graphic_context" inverse_resize_on_item_update="true" resize_on_item_update="true">
+          <div id="you_give_container" class="skin-3" params="use_parent_graphic_context">
+            <div id="offering_requirements_template" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+              <span id="offerings_title" class="skin-3 weight-bold" params="use_parent_graphic_context relative_horizontal_scale_strech" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.requirements.offering}</span>
+              <ui-border id="requirements_definition" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
+                <span id="custom_text" class="skin-3 weight-bold wrap text" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">Entrance to the game and free candies</span>
+                <span id="any_furni_text" class="skin-3 wrap text" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.requirements.donation.furni}</span>
+                <span id="any_coins_text" class="skin-3 wrap text" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.requirements.donation.coins}</span>
+                <span id="any_all_text" class="skin-3 wrap text" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" hidden auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.requirements.donation.all}</span>
+                <ui-itemlist-vertical id="rules_list" class="skin-3" params="on_resize_align_middle use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true">
+                  <div id="rule_template" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+                    <span id="or_text" class="skin-3 text-2" params="use_parent_graphic_context" auto_size="center" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.requirements.or}</span>
+                    <ui-itemlist-vertical id="rule_nodes_rows" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech" resize_on_item_update="true" spacing="3">
+                      <ui-itemlist-horizontal id="rule_node_columns_template" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+                        <ui-itemlist-horizontal id="rule_node_template" class="skin-3" params="use_parent_graphic_context" resize_on_item_update="true" spacing="1">
+                          <span id="and_text" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">&amp;</span>
+                          <span id="amount_text" class="skin-3" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">2x</span>
+                          <div id="rule_icon" class="skin-3" params="use_parent_graphic_context">
+                            <ui-widget id="furni_icon" class="skin-3" params="use_parent_graphic_context" widget_type="product_icon"/>
+                            <img id="coin_icon" src="pursearea_credits_icon2" class="skin-3" params="use_parent_graphic_context" pivot_point="center" stretched_x="false" stretched_y="false"/>
+                          </div>
+                        </ui-itemlist-horizontal>
+                      </ui-itemlist-horizontal>
+                    </ui-itemlist-vertical>
+                  </div>
+                </ui-itemlist-vertical>
+              </ui-border>
+            </div>
+          </div>
+          <ui-widget id="offering_containers_separator" class="skin-3" params="use_parent_graphic_context" separator:vertical="true" widget_type="separator"/>
+          <div id="you_get_container" class="skin-3" params="use_parent_graphic_context"/>
+        </ui-itemlist-horizontal>
+        <div id="requirements_met_container" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_strech">
+          <ui-html id="req_met_text" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech reflect_vertical_resize_to_parent" editable="false" leading="0" multiline="true" selectable="false" spacing="0">${inventory.wired_trading.requirements.indicator.met}</ui-html>
+          <img id="req_met_icon" src="common_cross_mark" class="skin-3" params="use_parent_graphic_context relative_horizontal_scale_move" pivot_point="center" stretched_x="false" stretched_y="false"/>
+        </div>
+        <ui-html id="additional_text" class="skin-3 wrap" params="input_event_processor relative_horizontal_scale_strech" hidden editable="false" leading="0" multiline="true" selectable="false" spacing="0">${inventory.wired_trading.requirements.auto_mode_hint_trade}</ui-html>
+        <ui-html id="disclaimer_text" class="skin-3 wrap html" params="input_event_processor relative_horizontal_scale_strech" hidden editable="false" leading="0" multiline="true" selectable="false" spacing="0">${inventory.wired_trading.requirements.receive_text_disclaimer}</ui-html>
+      </ui-itemlist-vertical>
+    </ui-bubble>
+  </ui-border>
+  <div id="button_container" class="skin-3" params="use_parent_graphic_context">
+    <ui-itemlist-horizontal class="skin-3 itemlist-horizontal1" params="use_parent_graphic_context" resize_on_item_update="true" spacing="6">
+      <button id="button_accept" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children">${inventory.trading.accept}</button>
+      <span id="seconds_left_text" class="skin-3 html" params="use_parent_graphic_context" auto_size="left" leading="0" mouse_wheel_enabled="false" spacing="0">${inventory.wired_trading.seconds_left}</span>
+    </ui-itemlist-horizontal>
+    <button id="button_cancel" class="skin-3" params="input_event_processor use_parent_graphic_context expand_to_accommodate_children on_resize_align_right">${generic.cancel}</button>
+  </div>
+</div>
+
+<style>
+.border {
+  --color: #27556a00;
+}
+
+.text {
+  opacity: 0.6;
+}
+
+.border-2 {
+  --color: #cccccc00;
+}
+
+.text-2 {
+  opacity: 0.5;
+}
+
+.html {
+  color: #bf272a;
+}
+
+.container1 {
+  width: 478px;
+  height: 274px;
+}
+
+#trade_container {
+  width: 478px;
+  height: 233px;
+}
+
+#info_text {
+  left: 38px;
+  top: 7px;
+  width: 401px;
+  height: 17px;
+  max-width: 461px;
+}
+
+#offers_0 {
+  left: 17px;
+  top: 29px;
+  width: 200px;
+  height: 200px;
+}
+
+#text_list_0 {
+  left: 52px;
+  top: 2px;
+  width: 95px;
+  height: 16px;
+  min-width: 10px;
+  max-width: 200px;
+}
+
+.text1 {
+  width: 95px;
+  height: 17px;
+}
+
+#item_grid_border_0 {
+  left: 32px;
+  top: 22px;
+  width: 136px;
+  height: 136px;
+}
+
+#item_grid_0 {
+  left: 4px;
+  top: 4px;
+  width: 132px;
+  height: 132px;
+}
+
+.border1 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border2 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border3 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border4 {
+  top: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border5 {
+  top: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border6 {
+  top: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border7 {
+  top: 88px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border8 {
+  top: 88px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border9 {
+  top: 88px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+#info_text_0 {
+  left: 34px;
+  top: 23px;
+  width: 132px;
+  height: 132px;
+}
+
+#content_text_1_a {
+  top: 162px;
+  width: 200px;
+  height: 4px;
+}
+
+#content_text_1_b {
+  top: 180px;
+  width: 200px;
+  height: 4px;
+}
+
+#lock_0 {
+  left: 223px;
+  top: 192px;
+  width: 32px;
+  height: 34px;
+}
+
+#offers_1 {
+  left: 263px;
+  top: 29px;
+  width: 200px;
+  height: 200px;
+}
+
+#text_list_1 {
+  left: 54px;
+  top: 2px;
+  width: 90px;
+  height: 16px;
+  min-width: 10px;
+  max-width: 200px;
+}
+
+.text2 {
+  width: 90px;
+  height: 17px;
+}
+
+#item_grid_border_1 {
+  left: 32px;
+  top: 22px;
+  width: 180px;
+  height: 136px;
+}
+
+#item_grid_1 {
+  left: 4px;
+  top: 4px;
+  width: 132px;
+  height: 132px;
+}
+
+.border10 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border11 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border12 {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border13 {
+  top: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border14 {
+  top: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border15 {
+  top: 44px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border16 {
+  top: 88px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border17 {
+  top: 88px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+.border18 {
+  top: 88px;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  max-height: 40px;
+}
+
+#info_text_1 {
+  left: 34px;
+  top: 23px;
+  width: 132px;
+  height: 132px;
+}
+
+#content_text_2_a {
+  top: 162px;
+  width: 200px;
+  height: 4px;
+}
+
+#content_text_2_b {
+  top: 180px;
+  width: 200px;
+  height: 4px;
+}
+
+#offers_1_payment_placeholder {
+  left: 263px;
+  top: 29px;
+  width: 200px;
+  height: 200px;
+}
+
+#payment_layout_image {
+  left: 20px;
+  top: 9px;
+  width: 170px;
+  height: 173px;
+}
+
+#trade_type_splitter {
+  left: 212px;
+  top: 95px;
+  width: 53px;
+  height: 42px;
+}
+
+.widget1 {
+  left: 224px;
+  top: 40px;
+  width: 30px;
+  height: 160px;
+}
+
+#requirements_button {
+  left: 453px;
+  top: 6px;
+  width: 18px;
+  height: 18px;
+}
+
+.static-bitmap1 {
+  width: 18px;
+  height: 18px;
+}
+
+#trade_requirements_bubble {
+  left: 475px;
+  top: 9px;
+  width: 430px;
+  height: 281px;
+}
+
+#highlight_border {
+  width: 415px;
+  height: 266px;
+  --color: #4fbce300;
+  opacity: 0;
+}
+
+#bubble_contents {
+  left: 13px;
+  top: 7px;
+  width: 390px;
+  height: 246px;
+  min-width: 390px;
+  max-width: 390px;
+}
+
+#bubble_title {
+  width: 390px;
+  height: 17px;
+  min-width: 220px;
+}
+
+#bubble_title_spacing {
+  top: 23px;
+  width: 0;
+  height: 1px;
+}
+
+#offerings {
+  top: 30px;
+  width: 390px;
+  height: 180px;
+  min-height: 180px;
+  max-height: 180px;
+}
+
+#you_give_container {
+  width: 180px;
+  height: 179px;
+}
+
+#offering_requirements_template {
+  width: 180px;
+  height: 179px;
+}
+
+#offerings_title {
+  width: 180px;
+  height: 17px;
+}
+
+#requirements_definition {
+  top: 24px;
+  width: 180px;
+  height: 153px;
+  --color: #f7f7f700;
+}
+
+#custom_text {
+  left: 10px;
+  top: 61px;
+  width: 160px;
+  height: 30px;
+}
+
+#any_furni_text {
+  left: 10px;
+  top: 56px;
+  width: 160px;
+  height: 17px;
+}
+
+#any_coins_text {
+  left: 10px;
+  top: 56px;
+  width: 160px;
+  height: 17px;
+}
+
+#any_all_text {
+  left: 10px;
+  top: 56px;
+  width: 160px;
+  height: 17px;
+}
+
+#rules_list {
+  left: 1px;
+  top: 56px;
+  width: 178px;
+  height: 40px;
+}
+
+#rule_template {
+  width: 178px;
+  height: 40px;
+}
+
+#or_text {
+  top: 11px;
+  width: 32px;
+  height: 17px;
+}
+
+#rule_nodes_rows {
+  left: 32px;
+  width: 146px;
+  height: 40px;
+}
+
+#rule_node_columns_template {
+  width: 67px;
+  height: 40px;
+}
+
+#rule_node_template {
+  width: 67px;
+  height: 40px;
+}
+
+#and_text {
+  top: 11px;
+  width: 12px;
+  height: 17px;
+}
+
+#amount_text {
+  left: 13px;
+  top: 11px;
+  width: 17px;
+  height: 17px;
+}
+
+#rule_icon {
+  left: 31px;
+  width: 36px;
+  height: 36px;
+  min-width: 32px;
+  max-width: 36px;
+}
+
+#furni_icon {
+  width: 40px;
+  height: 40px;
+}
+
+#coin_icon {
+  top: 2px;
+  width: 32px;
+  height: 36px;
+}
+
+#offering_containers_separator {
+  left: 180px;
+  top: 24px;
+  width: 30px;
+  height: 153px;
+  min-height: 80px;
+}
+
+#you_get_container {
+  left: 210px;
+  width: 180px;
+  height: 180px;
+}
+
+#requirements_met_container {
+  top: 216px;
+  width: 390px;
+  height: 30px;
+  min-width: 220px;
+  background-color: #d9d9d9ff;
+}
+
+#req_met_text {
+  left: 5px;
+  top: 7px;
+  width: 342px;
+  height: 16px;
+}
+
+#req_met_icon {
+  left: 359px;
+  width: 30px;
+  height: 30px;
+}
+
+#additional_text {
+  top: 252px;
+  width: 390px;
+  height: 32px;
+  min-width: 220px;
+}
+
+#disclaimer_text {
+  top: 290px;
+  width: 390px;
+  height: 32px;
+  min-width: 220px;
+}
+
+#button_container {
+  top: 240px;
+  width: 478px;
+  height: 32px;
+}
+
+.itemlist-horizontal1 {
+  left: 5px;
+  width: 299px;
+  height: 28px;
+}
+
+#button_accept {
+  width: 157px;
+  height: 28px;
+}
+
+#seconds_left_text {
+  left: 163px;
+  top: 5px;
+  width: 136px;
+  height: 17px;
+}
+
+#button_cancel {
+  left: 415px;
+  width: 56px;
+  height: 28px;
+}
+</style>

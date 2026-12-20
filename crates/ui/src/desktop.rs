@@ -31,6 +31,7 @@ pub(crate) fn reaches(id: WindowId, x: i32, y: i32) -> bool {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
 pub enum Context {
+    Room,
     Widgets,
     #[default]
     Desktop,
@@ -59,6 +60,12 @@ struct Claim {
     rect: Rect,
     pointer: Option<Pointer>,
     window: Option<Stacked>,
+}
+
+impl Claim {
+    fn stacked(&self) -> bool {
+        self.window.as_ref().is_some_and(|w| w.context != Context::Room)
+    }
 }
 
 #[derive(Debug, Clone, Default)]
@@ -254,7 +261,7 @@ impl Frame {
         self.tail = 0;
         self.order_windows();
         self.slots.clear();
-        self.slots.extend((0..self.claims.len()).filter(|&i| self.claims[i].window.is_some()));
+        self.slots.extend((0..self.claims.len()).filter(|&i| self.claims[i].stacked()));
         let Some(&last) = self.slots.last() else { return };
         let mut ranked = std::mem::take(&mut self.ranked);
         ranked.clear();
@@ -288,7 +295,7 @@ impl Frame {
         }
         let mut stacked = std::mem::take(&mut self.spare);
         stacked.clear();
-        stacked.extend(self.claims[..last].iter().filter(|c| c.window.is_none()).cloned());
+        stacked.extend(self.claims[..last].iter().filter(|c| !c.stacked()).cloned());
         stacked.extend(ranked.iter().map(|&i| self.claims[i].clone()));
         stacked.extend(self.claims[last + 1..].iter().cloned());
         self.ranked = ranked;
@@ -391,6 +398,22 @@ mod tests {
         frame.activate(a);
         assert_eq!(draw(&mut frame, &[(a, Context::Desktop, ra, 1), (b, Context::Desktop, rb, 2)]), vec![0, 9, 2, 2, 1, 1]);
         assert_eq!(frame.order.len(), 2);
+    }
+
+    #[test]
+    fn room_windows_keep_their_draw_order_under_later_loose_quads() {
+        let mut frame = Frame::default();
+        let (board, window) = (WindowId::next(), WindowId::next());
+        let r = Rect::new(0, 0, 10, 10);
+        frame.begin();
+        let mut quads = vec![0];
+        paint(&mut frame, &mut quads, board, Context::Room, r, 1);
+        quads.push(7);
+        paint(&mut frame, &mut quads, window, Context::Desktop, r, 2);
+        frame.end();
+        frame.restack(&mut quads, &mut Vec::new());
+        assert_eq!(quads, vec![0, 1, 1, 7, 2, 2]);
+        assert!(frame.under_window(5, 5));
     }
 
     #[test]

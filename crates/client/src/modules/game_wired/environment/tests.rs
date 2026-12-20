@@ -38,7 +38,7 @@ fn engine(click_user_wired: bool) -> Engine {
     feed(&mut engine, "Users", |w| {
         w.int(1);
         w.int(9).str("Tester").str("").str("hd-180-1").int(INDEX).int(1).int(2).str("0.0").int(2).int(1);
-        w.str("M").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
+        w.str("M").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(-1).int(0);
     });
     feed(&mut engine, "WiredEnvironment", |w| {
         Environment { has_click_user_wired: click_user_wired, enabled_achievements: vec!["ACH_Test1".into()], ..Environment::default() }.write(w);

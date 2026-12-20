@@ -64,7 +64,7 @@ fn load_content(engine: &mut Engine) {
     feed(engine, "Users", |w| {
         w.int(1);
         w.int(7).str("Tester").str("").str("hd-180-1").int(0).int(1).int(2).str("0.0").int(2).int(1);
-        w.str("M").int(0).int(0).str("").str("").int(0).bool(false).int(-1).int(1);
+        w.str("M").int(0).int(0).str("").str("").int(0).bool(false).str("").str("").int(0).int(-1).int(0);
     });
 }
 
