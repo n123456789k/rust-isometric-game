@@ -733,7 +733,7 @@ impl Phase {
 }
 
 impl Stats {
-    pub fn record(&mut self, phase: Phase, start: std::time::Instant) {
+    pub fn record(&mut self, phase: Phase, start: web_time::Instant) {
         let ms = start.elapsed().as_secs_f32() * 1000.0;
         let slot = &mut self.phases[phase as usize];
         *slot += (ms - *slot) * PHASE_SMOOTHING;

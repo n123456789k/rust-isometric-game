@@ -221,6 +221,7 @@ dependencies = [
  "ureq",
  "wasm-bindgen",
  "web-sys",
+ "web-time",
 ]
 
 [[package]]
@@ -475,6 +476,7 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
+ "web-time",
  "wgpu",
  "winit",
  "winresource",
@@ -935,6 +937,7 @@ dependencies = [
  "ahash",
  "log",
  "proto",
+ "web-time",
 ]
 
 [[package]]
@@ -2518,6 +2521,7 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "web-time",
 ]
 
 [[package]]

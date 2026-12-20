@@ -5,7 +5,8 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration};
+use web_time::{Instant};
 
 use wasm_bindgen::prelude::*;
 use winit::application::ApplicationHandler;
@@ -33,6 +34,15 @@ pub fn websocket_url() -> String {
     let secure = location.protocol().map(|protocol| protocol == "https:").unwrap_or(false);
     let host = location.host().unwrap_or_else(|_| "127.0.0.1".into());
     format!("{}://{}/websocket", if secure { "wss" } else { "ws" }, host)
+}
+
+// gamedata comes from the page's own origin, where the server rewrites the hotel
+// site's URLs, because the hotel serves it without CORS headers.
+pub fn page_origin() -> String {
+    let Some(window) = web_sys::window() else {
+        return String::new();
+    };
+    window.location().origin().unwrap_or_default()
 }
 
 pub fn log_init() {
@@ -285,6 +295,7 @@ pub fn run() {
         demo: true,
         ask_ticket: false,
         cache_dir: None,
+        gamedata: page_origin(),
         client_assets: crate::content::DEFAULT_CLIENT_ASSETS.to_string(),
         ..Default::default()
     };

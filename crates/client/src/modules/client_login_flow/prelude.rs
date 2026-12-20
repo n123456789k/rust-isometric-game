@@ -43,12 +43,13 @@ pub struct Loaded {
 
 pub fn start(http: Http, root: String) -> Receiver<Result<Loaded, String>> {
     let (tx, rx) = bounded(1);
-    std::thread::Builder::new()
-        .name("login-flow".into())
-        .spawn(move || {
-            let _ = tx.send(load(&http, &root));
-        })
-        .expect("spawn login flow");
+    let work = move || {
+        let _ = tx.send(load(&http, &root));
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::Builder::new().name("login-flow".into()).spawn(work).expect("spawn login flow");
+    #[cfg(target_arch = "wasm32")]
+    work();
     rx
 }
 

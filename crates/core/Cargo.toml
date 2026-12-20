@@ -7,4 +7,5 @@ license.workspace = true
 [dependencies]
 ahash = "0.8.17"
 log = "0.4.35"
+web-time = "1.1"
 proto = { path = "../proto" }

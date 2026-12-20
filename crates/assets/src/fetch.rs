@@ -102,23 +102,20 @@ impl Http {
 // around one returning immediately. A synchronous request keeps that shape.
 #[cfg(target_arch = "wasm32")]
 fn blocking_get(url: &str) -> Result<Bytes, String> {
-    use wasm_bindgen::JsCast;
-    use web_sys::{XmlHttpRequest, XmlHttpRequestResponseType};
+    use web_sys::XmlHttpRequest;
 
     let xhr = XmlHttpRequest::new().map_err(|_| "no XmlHttpRequest".to_string())?;
     xhr.open_with_async("GET", url, false).map_err(|_| "open failed".to_string())?;
-    xhr.set_response_type(XmlHttpRequestResponseType::Arraybuffer);
+    // A synchronous request refuses `responseType`, so the body comes back as
+    // text under a charset that maps each byte to one code point.
+    xhr.override_mime_type("text/plain; charset=x-user-defined");
     xhr.send().map_err(|_| "send failed".to_string())?;
     let status = xhr.status().map_err(|_| "status failed".to_string())?;
     if !(200..300).contains(&status) {
         return Err(format!("http {status}"));
     }
-    let buffer = xhr
-        .response()
-        .map_err(|_| "no response".to_string())?
-        .dyn_into::<js_sys::ArrayBuffer>()
-        .map_err(|_| "response was not an ArrayBuffer".to_string())?;
-    Ok(Bytes::from(js_sys::Uint8Array::new(&buffer).to_vec()))
+    let text = xhr.response_text().ok().flatten().ok_or("no response".to_string())?;
+    Ok(Bytes::from(text.chars().map(|c| c as u32 as u8).collect::<Vec<u8>>()))
 }
 
 pub struct Done<T> {

@@ -31,15 +31,17 @@ pub struct Booting {
 pub fn start(http: Http, copy: String, client_assets: String, hotel: String, overrides: Vec<String>, views: Arc<Library>) -> Booting {
     let (tx, result) = bounded(1);
     let (step, progress) = crossbeam_channel::unbounded();
-    std::thread::Builder::new()
-        .name("boot".into())
-        .spawn(move || {
-            let report = |p: Progress| {
-                let _ = step.send(p);
-            };
-            let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, &views, report));
-        })
-        .expect("spawn boot");
+    let work = move || {
+        let report = |p: Progress| {
+            let _ = step.send(p);
+        };
+        let _ = tx.send(boot(&http, &copy, &client_assets, &hotel, &overrides, &views, report));
+    };
+    // The web has no threads, so the work simply runs at the call site.
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::Builder::new().name("boot".into()).spawn(work).expect("spawn boot");
+    #[cfg(target_arch = "wasm32")]
+    work();
     Booting { result, progress }
 }
 

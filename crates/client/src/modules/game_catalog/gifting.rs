@@ -1,4 +1,5 @@
-use std::time::{SystemTime, UNIX_EPOCH};
+use web_time::UNIX_EPOCH;
+use web_time::{SystemTime};
 
 use avatar::figure::parse_figure;
 

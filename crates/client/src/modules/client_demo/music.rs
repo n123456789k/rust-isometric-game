@@ -1,4 +1,4 @@
-use std::time::Instant;
+use web_time::Instant;
 
 use proto::messages::{JukeboxSongDisks, NowPlaying, SongDisk, SongInfo, parse_song_ids, write_song_infos, write_user_song_disks};
 use proto::wire::Reader;

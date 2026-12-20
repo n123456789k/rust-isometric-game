@@ -107,9 +107,13 @@ fn load(http: &Http, root: &str) -> Result<Loaded, String> {
 
 pub fn spawn(http: Http, root: String) -> Receiver<Result<Loaded, String>> {
     let (tx, rx) = channel();
-    std::thread::spawn(move || {
+    let work = move || {
         let _ = tx.send(load(&http, &root));
-    });
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    std::thread::spawn(work);
+    #[cfg(target_arch = "wasm32")]
+    work();
     rx
 }
 

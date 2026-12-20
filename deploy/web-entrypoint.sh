@@ -1,16 +1,18 @@
 #!/usr/bin/env bash
-# Boots a virtual X display, a window manager, the VNC bridge to the browser and
-# the client itself.
+# Runs the native client headlessly to host the demo hotel, then serves the
+# browser bundle that talks to it.
 set -euo pipefail
 
 PORT="${PORT:-8080}"
 XVFB_DISPLAY="${XVFB_DISPLAY:-:99}"
 XVFB_SCREEN="${XVFB_SCREEN:-1280x800x24}"
-VNC_PORT="${VNC_PORT:-5900}"
+DEMO_PORT="${OC_DEMO_PORT:-9001}"
 OC_CACHE="${OC_CACHE:-/data/cache}"
 
 export DISPLAY="$XVFB_DISPLAY"
+export OC_DEMO_PORT="$DEMO_PORT"
 export OC_CACHE
+export WEB_ROOT="${WEB_ROOT:-/opt/web}"
 export LIBGL_ALWAYS_SOFTWARE=1
 export WGPU_BACKEND="${WGPU_BACKEND:-vulkan}"
 export WINIT_UNIX_BACKEND=x11
@@ -56,42 +58,29 @@ if [ "$ready" -ne 1 ]; then
   exit 1
 fi
 
-# A window manager is what puts the input focus on the game window. Bare X
-# leaves the focus on PointerRoot, the window never sees FocusIn, and the
-# client silently drops every keystroke.
-if command -v matchbox-window-manager >/dev/null 2>&1; then
-  echo "[entrypoint] window manager on $XVFB_DISPLAY"
-  matchbox-window-manager -use_titlebar no >/tmp/wm.log 2>&1 &
-  pids+=($!)
-fi
+# The client needs a window manager to own the input focus on its window.
+matchbox-window-manager -use_titlebar no >/tmp/wm.log 2>&1 &
+pids+=($!)
 
-# Safety net for the same problem: if the window manager dies or never takes,
-# keep handing the input focus back to the client's window.
+# The demo hotel only exists inside the client: it speaks the real protocol, so
+# the browser talks to this process through the relay in the web server.
 (
   while true; do
-    wid="$(xdotool search --name Rustbbo 2>/dev/null | head -n1 || true)"
-    if [ -n "$wid" ]; then
-      xdotool windowfocus "$wid" >/dev/null 2>&1 || true
-    fi
+    echo "[entrypoint] starting demo hotel on port $DEMO_PORT"
+    rustbbo --demo || echo "[entrypoint] demo hotel exited with status $?"
     sleep 5
   done
-) >/dev/null 2>&1 &
+) &
 pids+=($!)
 
-echo "[entrypoint] VNC server on 127.0.0.1:$VNC_PORT"
-x11vnc -display "$XVFB_DISPLAY" -localhost -forever -shared -nopw -rfbport "$VNC_PORT" -quiet >/tmp/x11vnc.log 2>&1 &
-pids+=($!)
-
-echo "[entrypoint] noVNC on 0.0.0.0:$PORT"
-websockify --web=/usr/share/novnc "$PORT" "localhost:$VNC_PORT" >/tmp/websockify.log 2>&1 &
-pids+=($!)
-
-while true; do
-  echo "[entrypoint] starting client: rustbbo --demo"
-  set +e
-  rustbbo --demo
-  status=$?
-  set -e
-  echo "[entrypoint] client exited with status $status; restarting in 5s"
-  sleep 5
+echo "[entrypoint] waiting for the demo hotel on 127.0.0.1:$DEMO_PORT"
+for _ in $(seq 1 240); do
+  if (exec 3<>/dev/tcp/127.0.0.1/"$DEMO_PORT") 2>/dev/null; then
+    echo "[entrypoint] demo hotel is listening"
+    break
+  fi
+  sleep 0.5
 done
+
+echo "[entrypoint] serving the browser bundle on 0.0.0.0:$PORT"
+python3 "$WEB_ROOT/server.py"

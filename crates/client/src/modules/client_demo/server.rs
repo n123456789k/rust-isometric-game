@@ -1,6 +1,7 @@
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
+use std::time::{Duration};
+use web_time::{Instant};
 
 use proto::messages::{GiftPurchase, parse_activated_badges};
 use proto::protocol::Protocol;
@@ -44,7 +45,8 @@ pub fn spawn(
     marketplace: DemoMarketplace,
     landing: DemoLanding,
 ) -> std::io::Result<String> {
-    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let port = std::env::var("OC_DEMO_PORT").ok().and_then(|p| p.parse().ok()).unwrap_or(0);
+    let listener = TcpListener::bind(("127.0.0.1", port))?;
     let url = format!("ws://{}/websocket", listener.local_addr()?);
     std::thread::Builder::new().name("demo-hotel".into()).spawn(move || {
         for stream in listener.incoming().flatten() {

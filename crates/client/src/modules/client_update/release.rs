@@ -32,7 +32,7 @@ pub fn parse(body: &[u8]) -> Option<Release> {
 
 pub fn check(http: Http, url: String, current: &'static str) -> Receiver<Option<Release>> {
     let (tx, rx) = bounded(1);
-    let spawned = std::thread::Builder::new().name("update-check".into()).spawn(move || {
+    let work = move || {
         let found = match http.get_fresh(&url) {
             Ok(body) => parse(&body).filter(|r| is_newer(&r.tag_name, current)),
             Err(e) => {
@@ -41,10 +41,13 @@ pub fn check(http: Http, url: String, current: &'static str) -> Receiver<Option<
             }
         };
         let _ = tx.send(found);
-    });
-    if let Err(e) = spawned {
+    };
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Err(e) = std::thread::Builder::new().name("update-check".into()).spawn(work) {
         log::warn!("update check: {e}");
     }
+    #[cfg(target_arch = "wasm32")]
+    work();
     rx
 }
 

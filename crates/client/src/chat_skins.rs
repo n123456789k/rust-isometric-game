@@ -141,24 +141,23 @@ impl ChatSkins {
         assets.sort_unstable();
         assets.dedup();
         let per_thread = assets.len().div_ceil(SKIN_LOADERS).max(1);
-        let skins: AHashMap<Box<str>, BubbleSkin> = std::thread::scope(|scope| {
-            let workers: Vec<_> = assets
-                .chunks(per_thread)
-                .map(|chunk| {
-                    let bundle = &bundle;
-                    scope.spawn(move || {
-                        chunk
-                            .iter()
-                            .filter_map(|&asset| {
-                                let text = bundle.text(http, &format!("style_{asset}_regpoints")).ok()?;
-                                Some((Box::<str>::from(asset), BubbleSkin::parse(&text)))
-                            })
-                            .collect::<Vec<_>>()
-                    })
+        let load = |chunk: &[&str]| -> Vec<(Box<str>, BubbleSkin)> {
+            chunk
+                .iter()
+                .filter_map(|&asset| {
+                    let text = bundle.text(http, &format!("style_{asset}_regpoints")).ok()?;
+                    Some((Box::<str>::from(asset), BubbleSkin::parse(&text)))
                 })
-                .collect();
+                .collect()
+        };
+        #[cfg(not(target_arch = "wasm32"))]
+        let skins: AHashMap<Box<str>, BubbleSkin> = std::thread::scope(|scope| {
+            let workers: Vec<_> = assets.chunks(per_thread).map(|chunk| scope.spawn(move || load(chunk))).collect();
             workers.into_iter().flat_map(|w| w.join().unwrap_or_default()).collect()
         });
+        // No threads on the web, so the skins are read one chunk after another.
+        #[cfg(target_arch = "wasm32")]
+        let skins: AHashMap<Box<str>, BubbleSkin> = assets.chunks(per_thread).flat_map(|chunk| load(chunk)).collect();
         order.retain(|id| styles.get(id).is_some_and(|s| skins.contains_key(&s.asset)));
         Ok(Self { bundle, styles, order, skins })
     }

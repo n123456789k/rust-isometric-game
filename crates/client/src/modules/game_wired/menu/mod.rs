@@ -60,7 +60,7 @@ pub struct Env<'a, 'b> {
 impl<'a, 'b> Env<'a, 'b> {
     fn new(ctx: &'a mut Ctx<'b>, zone: jiff::tz::TimeZone) -> Self {
         let now = ctx.time() * 1000.0;
-        let epoch_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
+        let epoch_ms = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64);
         let owner_or_staff = owner_or_staff(ctx);
         let (read, write) = (ctx.state.wired_read(), ctx.state.wired_write());
         let preferences = ctx.state.preferences.wired.clone();

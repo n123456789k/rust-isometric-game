@@ -13,7 +13,7 @@ struct Press {
 #[derive(Debug, Default)]
 pub struct PointerInput {
     press: Option<Press>,
-    last_click: Option<((f32, f32), std::time::Instant)>,
+    last_click: Option<((f32, f32), web_time::Instant)>,
 }
 
 impl PointerInput {
@@ -40,7 +40,7 @@ impl PointerInput {
         self.press.take().is_some_and(|p| !p.dragging)
     }
 
-    pub fn double_click(&mut self, at: (f32, f32), now: std::time::Instant) -> bool {
+    pub fn double_click(&mut self, at: (f32, f32), now: web_time::Instant) -> bool {
         let double = self.last_click.is_some_and(|(p, t)| {
             now.duration_since(t).as_millis() <= DOUBLE_CLICK_MS
                 && (p.0 - at.0).abs() <= DOUBLE_CLICK_SLOP
@@ -66,7 +66,7 @@ mod tests {
         input.press((100.0, 100.0), false);
         assert_eq!(input.moved((104.0, 100.0)), None);
         assert!(input.release());
-        let now = std::time::Instant::now();
+        let now = web_time::Instant::now();
         assert!(!input.double_click((5.0, 5.0), now));
         assert!(input.double_click((6.0, 5.0), now + std::time::Duration::from_millis(200)));
         assert!(!input.double_click((6.0, 5.0), now + std::time::Duration::from_millis(300)));

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Rustbbo</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      canvas { display: block; outline: none; }
+      #boot { color: #9aa; font: 14px system-ui, sans-serif; padding: 16px; }
+    </style>
+  </head>
+  <body>
+    <div id="boot">Loading…</div>
+    <script type="module">
+      import init, { run } from "./client.js";
+      const boot = document.getElementById("boot");
+      try {
+        await init();
+      } catch (e) {
+        boot.textContent = "Failed to load: " + e;
+        throw e;
+      }
+      boot.remove();
+      run();
+    </script>
+  </body>
+</html>

@@ -1,4 +1,4 @@
-use std::time::Instant;
+use web_time::Instant;
 pub mod assets;
 pub mod compose;
 pub mod net;
