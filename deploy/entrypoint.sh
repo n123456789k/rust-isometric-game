@@ -12,11 +12,18 @@ export DISPLAY="$XVFB_DISPLAY"
 export OC_CACHE
 export LIBGL_ALWAYS_SOFTWARE=1
 export WGPU_BACKEND="${WGPU_BACKEND:-vulkan}"
-export VK_ICD_FILENAMES="${VK_ICD_FILENAMES:-/usr/share/vulkan/icd.d/lvp_icd.x86_64.json}"
-export VK_DRIVER_FILES="$VK_ICD_FILENAMES"
 export WINIT_UNIX_BACKEND=x11
 export XDG_RUNTIME_DIR=/tmp/xdg
 export RUST_LOG="${RUST_LOG:-info,wgpu_core=warn,wgpu_hal=warn,naga=warn}"
+
+# The lavapipe descriptor is lvp_icd.json on Debian but carries an architecture
+# suffix on other Mesa builds, so look it up instead of hard-coding the name.
+if [ -z "${VK_ICD_FILENAMES:-}" ]; then
+  VK_ICD_FILENAMES="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json 2>/dev/null | head -n1 || true)"
+fi
+export VK_ICD_FILENAMES
+export VK_DRIVER_FILES="$VK_ICD_FILENAMES"
+echo "[entrypoint] software vulkan icd: ${VK_ICD_FILENAMES:-<none found, using loader defaults>}"
 
 mkdir -p "$OC_CACHE" "$XDG_RUNTIME_DIR"
 chmod 700 "$XDG_RUNTIME_DIR"

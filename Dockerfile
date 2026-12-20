@@ -33,9 +33,12 @@ RUN apt-get update \
       novnc \
       websockify \
       mesa-vulkan-drivers \
+      mesa-utils \
+      vulkan-tools \
       libvulkan1 \
       libgl1 \
       libglx-mesa0 \
+      libgl1-mesa-dri \
       libasound2t64 \
       libxkbcommon-x11-0 \
       libxcursor1 \
