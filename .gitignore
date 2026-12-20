@@ -6,3 +6,4 @@
 web/client.js
 web/client_bg.wasm
 web/client_bg.wasm.d.ts
+tools/assets/character-sheet/.stage/
