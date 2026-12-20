@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Boots a virtual X display, the VNC bridge to the browser and the client itself.
+# Boots a virtual X display, a window manager, the VNC bridge to the browser and
+# the client itself.
 set -euo pipefail
 
 PORT="${PORT:-8080}"
@@ -54,6 +55,28 @@ if [ "$ready" -ne 1 ]; then
   cat /tmp/xvfb.log >&2 || true
   exit 1
 fi
+
+# A window manager is what puts the input focus on the game window. Bare X
+# leaves the focus on PointerRoot, the window never sees FocusIn, and the
+# client silently drops every keystroke.
+if command -v matchbox-window-manager >/dev/null 2>&1; then
+  echo "[entrypoint] window manager on $XVFB_DISPLAY"
+  matchbox-window-manager -use_titlebar no >/tmp/wm.log 2>&1 &
+  pids+=($!)
+fi
+
+# Safety net for the same problem: if the window manager dies or never takes,
+# keep handing the input focus back to the client's window.
+(
+  while true; do
+    wid="$(xdotool search --name Rustbbo 2>/dev/null | head -n1 || true)"
+    if [ -n "$wid" ]; then
+      xdotool windowfocus "$wid" >/dev/null 2>&1 || true
+    fi
+    sleep 5
+  done
+) >/dev/null 2>&1 &
+pids+=($!)
 
 echo "[entrypoint] VNC server on 127.0.0.1:$VNC_PORT"
 x11vnc -display "$XVFB_DISPLAY" -localhost -forever -shared -nopw -rfbport "$VNC_PORT" -quiet >/tmp/x11vnc.log 2>&1 &

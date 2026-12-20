@@ -30,6 +30,8 @@ RUN apt-get update \
       xvfb \
       x11vnc \
       x11-utils \
+      xdotool \
+      matchbox-window-manager \
       novnc \
       websockify \
       mesa-vulkan-drivers \
