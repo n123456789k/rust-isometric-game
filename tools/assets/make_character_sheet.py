@@ -246,6 +246,10 @@ def main():
     os.makedirs(stage, exist_ok=True)
     cells, layout = build()
     sheet, frames = compose(cells, layout)
+
+    # the sheet and manifest are the artefacts to work from, so they live in OUT;
+    # the staging copy exists only so the bundle never packs a previous bundle
+    sheet.save(os.path.join(OUT, "character_sheet.png"), optimize=True)
     sheet.save(os.path.join(stage, "character_sheet.png"), optimize=True)
     guided(sheet, layout).save(os.path.join(OUT, "character_sheet_guide.png"), optimize=True)
 
@@ -254,10 +258,11 @@ def main():
         "documentClass": "character",
         "spritesheet": {"frames": frames},
     }
+    with open(os.path.join(OUT, "character_sheet.json"), "w") as handle:
+        json.dump(manifest, handle, indent=1)
     with open(os.path.join(stage, "character_sheet.json"), "w") as handle:
         json.dump(manifest, handle, indent=1)
 
-    # pack the staging directory only, so a previous bundle cannot pack itself in
     result = subprocess.run(
         ["cargo", "run", "--quiet", "-p", "assets", "--example", "habpack", "--",
          stage, os.path.join(OUT, "character_sheet.hab"), "character"],
