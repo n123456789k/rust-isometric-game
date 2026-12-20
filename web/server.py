@@ -144,6 +144,12 @@ class Handler(BaseHTTPRequestHandler):
                 body, kind = http_get(f"{host}{path}{suffix}")
             except Exception:
                 continue
+            # The site answers a path it does not have with its own page. That is not
+            # the asset, and serving it would corrupt whatever parses it, so nothing
+            # that is not itself HTML may be answered with HTML.
+            if kind.lower().startswith("text/html") and not path.lower().endswith((".html", ".htm")):
+                self.log_message("%s is not an asset upstream (%s)", path, host)
+                continue
             try:
                 os.makedirs(os.path.dirname(cached), exist_ok=True)
                 temporary = f"{cached}.{os.getpid()}"

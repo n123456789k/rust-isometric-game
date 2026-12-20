@@ -98,13 +98,17 @@ impl Http {
     }
 
     fn fetch(&self, url: &str, cached: bool) -> Result<Bytes, FetchError> {
-        let url = mirrored(&absolute(url));
+        let url = absolute(url);
+        // A mounted bundle answers for its own entries, which the client addresses
+        // as paths under the bundle file. They never reach the network, so they have
+        // to be matched before the URL is rewritten to go to it.
         if let Some(entry) = self.mounted(&url) {
             return entry;
         }
         if let Some(path) = url.strip_prefix("file://") {
             return std::fs::read(path).map(Bytes::from).map_err(|e| FetchError { url: url.clone(), reason: e.to_string() });
         }
+        let url = mirrored(&url);
         let disk = self.disk.as_ref().filter(|_| cached);
         if let Some(hit) = disk.and_then(|d| d.get(&url)) {
             return Ok(Bytes::from(hit));
