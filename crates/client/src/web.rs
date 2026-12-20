@@ -253,7 +253,10 @@ impl ApplicationHandler for WebApp {
         };
         let window = Arc::new(event_loop.create_window(attributes).expect("create window"));
         watch_resize();
-        self.engine.state.screen.zoom = 1;
+        // The interface zoom follows the display scale, as it does in `main.rs`:
+        // drawing at 1 on a 2x screen leaves every window and the room at half
+        // their intended size.
+        self.engine.state.screen.zoom = (window.scale_factor().floor() as u32).max(1);
         self.window = Some(window.clone());
         let gpu = self.gpu.clone();
         wasm_bindgen_futures::spawn_local(async move {
@@ -309,6 +312,9 @@ impl ApplicationHandler for WebApp {
                 self.shortcut = state.control_key() && !state.alt_key();
                 self.engine.state.modifiers =
                     crate::host::Modifiers { ctrl: state.control_key(), shift: state.shift_key(), alt: state.alt_key() };
+            }
+            WindowEvent::ScaleFactorChanged { scale_factor, .. } => {
+                self.engine.state.screen.zoom = (scale_factor.floor() as u32).max(1);
             }
             WindowEvent::CursorMoved { position, .. } => {
                 let p = self.engine.state.screen.logical((position.x as f32, position.y as f32));
