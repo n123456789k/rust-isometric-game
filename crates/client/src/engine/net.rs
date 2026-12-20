@@ -122,7 +122,9 @@ mod web {
     impl Transport {
         pub fn connect(endpoint: Endpoint) -> Self {
             let (event_tx, events) = unbounded();
-            let socket = WebSocket::new(&endpoint.url).expect("websocket url");
+            // The subprotocol has to be offered, or the browser rejects the
+            // hotel's Sec-WebSocket-Protocol response header.
+            let socket = WebSocket::new_with_str(&endpoint.url, &endpoint.subprotocol).expect("websocket url");
             socket.set_binary_type(BinaryType::Arraybuffer);
             register(&socket, event_tx, endpoint.subprotocol.clone());
             SOCKET.with(|slot| *slot.borrow_mut() = Some(socket));
