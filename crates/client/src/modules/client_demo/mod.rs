@@ -90,7 +90,11 @@ impl Module<Client> for Demo {
         let wired_ui = boot.gamedata.variables.get(room::WIRED_UI).unwrap_or_default();
         let mut room = room::DemoRoom::new(furnidata).with_overlays(overlays).stacked(layers).with_wired_ui(&wired_ui);
         room.doorbell = boot.gamedata.variables.get(room::DOORBELL).is_some_and(|v| v == "true");
-        let landing = landing::DemoLanding { stay_in_hotel_view: boot.gamedata.variables.get(landing::HOTEL_VIEW).is_some_and(|v| v == "true") };
+        // The demo hotel lands on the hotel view unless told otherwise, so the first
+        // thing a player sees is the hotel and a room is entered deliberately from
+        // the navigator. `demo.hotel.view=false` restores landing straight in a room.
+        let stay_in_hotel_view = boot.gamedata.variables.get(landing::HOTEL_VIEW).map(|v| v != "false").unwrap_or(true);
+        let landing = landing::DemoLanding { stay_in_hotel_view };
         let try_page = boot.gamedata.variables.get(builders_club::TRY_PAGE).unwrap_or_default();
         let catalog = catalog::DemoCatalog::new(furnidata, &try_page);
         // The demo hotel is a real WebSocket server, so on the web it runs beside
