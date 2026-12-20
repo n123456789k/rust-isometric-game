@@ -1,0 +1,20 @@
+# Our own overrides, applied over the hotel's external_variables.
+#
+# Later definitions win, and this file is appended, so these replace the hotel's.
+# The landing view is composed from named background layers; we point one at our
+# own backdrop and empty the rest so nothing of the hotel's theme draws over it.
+#
+# Paths under ${image.library.url} resolve to our own origin and are served from
+# content/, so the artwork is ours.
+
+landing.view.background_gradient.uri=${image.library.url}reception/lunar_plaza_backdrop.png
+landing.view.background_gradient_top.uri=
+landing.view.background_left.uri=
+landing.view.background_right.uri=
+landing.view.background_horizon.uri=
+landing.view.background_hotel_top.uri=
+landing.view.background_back.uri=
+
+landing.view.common.textcolor=ffffff
+landing.view.common.etchingcolor=1b2440
+landing.view.common.etchingposition=bottom

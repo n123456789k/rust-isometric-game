@@ -182,9 +182,14 @@ class Handler(BaseHTTPRequestHandler):
         # names comes back to this origin and the mirror answers for it.
         if "text" in kind or "json" in kind or "xml" in kind:
             host = self.headers.get("Host", "")
+            text = body.decode("utf-8", "replace")
             if host:
-                text = body.decode("utf-8", "replace")
-                body = BRAND.sub(self.origin(host), text).encode("utf-8")
+                text = BRAND.sub(self.origin(host), text)
+            # Our own definitions are appended and a later definition wins, so these
+            # replace the hotel's without depending on the file upstream at all.
+            if "external_variables" in path:
+                text += self.overrides()
+            body = text.encode("utf-8")
 
         self.send_response(200)
         self.send_header("Content-Type", kind or "application/octet-stream")
@@ -192,6 +197,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(body)
+
+    def overrides(self):
+        """Our own external_variables, appended so they win over the hotel's."""
+        path = os.path.join(CONTENT_ROOT, "gamedata", "external_variables.overrides")
+        if not os.path.isfile(path):
+            return ""
+        with open(path, "r", encoding="utf-8") as handle:
+            return "\n" + handle.read()
 
     def relay_websocket(self):
         try:

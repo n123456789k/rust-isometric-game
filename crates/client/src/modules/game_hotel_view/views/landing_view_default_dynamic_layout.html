@@ -1,7 +1,7 @@
 <ui-background theme="classic" class="absolute background1">
   <ui-background id="content_background" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech">
     <img id="background_gradient_top" src="" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="bottom left"/>
-    <img id="background_gradient" src="" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_move" pivot_point="bottom left" stretched_y="false"/>
+    <img id="background_gradient" src="" params="use_parent_graphic_context relative_horizontal_scale_strech relative_vertical_scale_strech" pivot_point="top left"/>
     <img id="background_right" src="" params="use_parent_graphic_context relative_horizontal_scale_move relative_vertical_scale_move on_resize_align_right on_resize_align_bottom" fit_size_to_contents="true" pivot_point="bottom right" stretched_x="false" stretched_y="false"/>
     <img id="left-right_divider" src="landing_view_reception_horizontal" params="use_parent_graphic_context" hidden stretched_x="false"/>
     <img id="background_horizon" src="" params="use_parent_graphic_context relative_vertical_scale_move on_resize_align_bottom" fit_size_to_contents="true" pivot_point="bottom left" stretched_x="false" stretched_y="false"/>
@@ -37,9 +37,10 @@
 }
 
 #background_gradient {
-  top: -366px;
+  top: 0px;
+  left: 0px;
   width: 1172px;
-  height: 1150px;
+  height: 822px;
 }
 
 #background_right {
