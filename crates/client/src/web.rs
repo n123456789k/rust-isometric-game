@@ -11,7 +11,7 @@ use web_time::{Instant};
 use wasm_bindgen::JsCast;
 use wasm_bindgen::prelude::*;
 use winit::application::ApplicationHandler;
-use winit::dpi::PhysicalSize;
+use winit::dpi::LogicalSize;
 use winit::event::{ElementState, KeyEvent, MouseButton, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, EventLoop};
 use winit::keyboard::{Key, NamedKey};
@@ -59,7 +59,12 @@ thread_local! {
 
 /// The page owns the viewport, so the window has to match it: the desktop build
 /// opens a fixed 1280x800 window, the browser one fills the tab.
-fn viewport() -> PhysicalSize<u32> {
+///
+/// This is a *logical* size. winit converts whatever it is given to logical with
+/// `to_logical(scale_factor)`, so handing it the viewport's CSS pixels as physical
+/// would divide them by the display scale again and leave the canvas covering only
+/// part of a HiDPI screen.
+fn viewport() -> LogicalSize<f64> {
     let (mut width, mut height) = (1280.0, 800.0);
     if let Some(window) = web_sys::window() {
         if let Ok(value) = window.inner_width() {
@@ -73,7 +78,7 @@ fn viewport() -> PhysicalSize<u32> {
             }
         }
     }
-    PhysicalSize::new(width.max(320.0) as u32, height.max(240.0) as u32)
+    LogicalSize::new(width.max(320.0), height.max(240.0))
 }
 
 fn watch_resize() {
@@ -259,21 +264,14 @@ impl ApplicationHandler for WebApp {
     }
 
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
-        // winit's web backend does not report browser resizes, so the canvas and
-        // the surface are matched to the viewport here.
+        // winit's web backend watches the canvas, not the browser window, so a
+        // window resize has to be pushed back onto the canvas. winit then reports
+        // the new size through its own Resized event, which reconfigures the
+        // surface; the canvas and the drawing buffer must not be set here, because
+        // only winit knows the display scale.
         if RESIZED.with(|flag| flag.replace(false)) {
-            let size = viewport();
             if let Some(window) = self.window.clone() {
-                let _ = window.request_inner_size(size);
-            }
-            let slot = self.gpu.clone();
-            let mut slot = slot.borrow_mut();
-            if let Some(gpu) = slot.as_mut() {
-                gpu.config.width = size.width.max(1);
-                gpu.config.height = size.height.max(1);
-                let device = gpu.renderer.device.clone();
-                gpu.surface.configure(&device, &gpu.config);
-                gpu.renderer.invalidate();
+                let _ = window.request_inner_size(viewport());
             }
         }
         if let Some(window) = self.window.clone() {
